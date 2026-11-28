@@ -1,6 +1,6 @@
 # Release Notes
 
-## [v2.0.0](https://github.com/Refactor-Circus/Showroom/compare/v0.1.0...v2.0.0) - Unreleased
+## [v2.0.0](https://github.com/Refactor-Circus/Showroom/compare/v0.1.0...v2.0.0) - 2026-11-28
 
 Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and its Blade screens are gone; Atrium v2 is the admin panel, loading Showroom's own Atrium front-end module, which calls the API through the typed client.
 
