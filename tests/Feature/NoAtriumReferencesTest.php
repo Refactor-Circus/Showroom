@@ -32,7 +32,7 @@ function showroomAtriumFreeFiles(): array
 
         /** @var SplFileInfo $file */
         foreach ($iterator as $file) {
-            $path = substr($file->getPathname(), strlen($root) + 1);
+            $path = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
 
             if (str_starts_with($path, 'workbench/storage/')
                 || str_starts_with($path, 'resources/boost/')
