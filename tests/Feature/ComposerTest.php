@@ -36,10 +36,13 @@ it('requires Keystone as its only suite package', function (): void {
 });
 
 it('requires only PHP, Laravel packages and Keystone', function (): void {
+    // CI's matrix step runs `composer require orchestra/testbench --no-update`
+    // without --dev, which moves the dev dependency into require.
     $other = array_values(array_filter(
         showroomComposerPackages('require'),
         fn (string $package): bool => $package !== 'php'
             && $package !== 'refactor-circus/keystone'
+            && $package !== 'orchestra/testbench'
             && ! str_starts_with($package, 'laravel/')
             && ! str_starts_with($package, 'illuminate/'),
     ));
