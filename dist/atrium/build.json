@@ -1,0 +1,13 @@
+{
+  "key": "showroom",
+  "shared_api": "1.0",
+  "root": "../../atrium",
+  "inputs": [
+    "src",
+    "../client/src",
+    "package.json",
+    "vite.config.ts",
+    "pnpm-lock.yaml"
+  ],
+  "hash": "460395090f62b9f2a6734aa1732d8decba6137c894849a41b1edc9634dc23930"
+}
