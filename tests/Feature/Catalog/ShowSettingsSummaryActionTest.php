@@ -13,9 +13,9 @@ it('sums up the shipped configuration', function (): void {
 
     expect(app(ShowSettingsSummaryAction::class)->execute())->toBe([
         'authorization' => true,
-        'routes' => ['enabled' => true, 'prefix' => 'showroom', 'middleware' => ['api']],
+        'routes' => ['enabled' => true, 'prefix' => 'showroom', 'middleware' => ['api', 'auth:api']],
         'mcp' => [
-            'web' => ['enabled' => false, 'route' => 'mcp/showroom', 'middleware' => []],
+            'web' => ['enabled' => false, 'route' => 'mcp/showroom', 'middleware' => ['api', 'auth:api']],
             'local' => ['enabled' => false, 'handle' => 'showroom'],
         ],
         'pagination' => ['per_page' => 25, 'max_per_page' => 100],

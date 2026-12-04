@@ -15,6 +15,21 @@ use RefactorCircus\Showroom\Support\Policies\Policy;
  */
 class VersionPolicy extends Policy
 {
+    /**
+     * Listing, asked without a record, needs `view` on a kind of record it
+     * belongs to, and creating one `update`, as adding it changes that
+     * record.
+     */
+    protected function resources(): array
+    {
+        return ['products'];
+    }
+
+    public function create(Model $user): bool
+    {
+        return $this->permits($user, 'update');
+    }
+
     public function view(Model $user, Model $model): bool
     {
         return $model instanceof VersionModel && $this->defersTo($user, 'view', $model->versionable);

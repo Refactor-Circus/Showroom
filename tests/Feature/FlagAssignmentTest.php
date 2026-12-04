@@ -37,7 +37,6 @@ use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * Products and owners carry flags (restricted, pricing only, ...). A record's
@@ -117,7 +116,7 @@ function signInWithFlagPolicy(string $policy): void
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
 
-    test()->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    test()->actingAs(catalogManager());
 }
 
 describe('assigning flags', function (): void {

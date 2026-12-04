@@ -1,6 +1,6 @@
 # HTTP API
 
-Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api']`). Disable them with `showroom.routes.enabled`.
+Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api', 'auth:api']`: Laravel Passport, see the README's "Authentication"). Disable them with `showroom.routes.enabled`.
 
 ## Endpoints
 
@@ -144,7 +144,7 @@ Vendors who need every change, inherited ones included, subscribe to product web
 
 ## Catalog stats
 
-`GET /showroom/stats` (`showroom.stats.show`) is the catalog at a glance, for a front end's overview page. It needs `viewAny` on products.
+`GET /showroom/stats` (`showroom.stats.show`) is the catalog at a glance, for a front end's overview page. It needs `viewAny` on products (`showroom.products.view`).
 
 ```json
 {"data": {
@@ -186,13 +186,13 @@ Anything else answers `422`. With `showroom.authorization` on, only the types th
 
 ## Settings summary
 
-`GET /showroom/settings-summary` (`showroom.settings-summary.show`) reports how the API and MCP server are set up, for a front end's settings panel. It needs `viewAny` on products. Each value is read from the config and cast:
+`GET /showroom/settings-summary` (`showroom.settings-summary.show`) reports how the API and MCP server are set up, for a front end's settings panel. It needs the `showroom.settings.view` ability. Each value is read from the config and cast:
 
 ```json
 {"data": {
   "authorization": true,
-  "routes": {"enabled": true, "prefix": "showroom", "middleware": ["api"]},
-  "mcp": {"web": {"enabled": false, "route": "mcp/showroom", "middleware": []}, "local": {"enabled": false, "handle": "showroom"}},
+  "routes": {"enabled": true, "prefix": "showroom", "middleware": ["api", "auth:api"]},
+  "mcp": {"web": {"enabled": false, "route": "mcp/showroom", "middleware": ["api", "auth:api"]}, "local": {"enabled": false, "handle": "showroom"}},
   "pagination": {"per_page": 25, "max_per_page": 100}
 }}
 ```
@@ -215,7 +215,7 @@ Every endpoint above is described in the package's `openapi.json`, from which th
 
 ## Authorization
 
-With `showroom.authorization` on, every request needs an authenticated user and is checked against the model's policy from `showroom.policies`: `viewAny`, `view`, `create`, `update` and `delete`. Option endpoints also check `view` or `update` on the parent attribute. A product or owner write that changes its `flags` also needs `FlagPolicy`'s `assign` ability ([Flags](14-flags.md#the-assign-ability)). The bundled policies allow any authenticated user; replace one to restrict the catalog:
+With `showroom.authorization` on, every request needs an authenticated user and is checked against the model's policy from `showroom.policies`: `viewAny`, `view`, `create`, `update` and `delete`. Option endpoints also check `view` or `update` on the parent attribute. A product or owner write that changes its `flags` also needs `FlagPolicy`'s `assign` ability ([Flags](14-flags.md#the-assign-ability)). Workflow transitions ask the product policy's `transition` (approve and reject need `showroom.products.review`, publish and unpublish `showroom.products.publish`, the others `update`), and imports and exports its `import` and `export`. The bundled policies answer each check from Showroom's named abilities (`showroom.products.view`, `showroom.products.update`, ...; the README's "Permissions" lists them), asked of a role store or, without one, your app's Gate. Replace a policy to decide differently:
 
 ```php
 'policies' => [

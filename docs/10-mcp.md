@@ -8,7 +8,7 @@ The same operations over MCP as over HTTP. Both surfaces call one Action, so the
     'web' => [
         'enabled' => true,
         'route' => 'mcp/showroom',
-        'middleware' => ['auth:api'],
+        'middleware' => ['api', 'auth:api'],
     ],
     'local' => [
         'enabled' => true,
@@ -17,7 +17,7 @@ The same operations over MCP as over HTTP. Both surfaces call one Action, so the
 ],
 ```
 
-**Add auth middleware to the web transport before enabling it.** The tools change the catalog every product depends on.
+**The web transport signs in through Passport's `auth:api` by default**, like the API; replace it in `showroom.mcp.web.middleware` to use another guard. The tools change the catalog every product depends on.
 
 With `showroom.authorization` on, each tool acts as the authenticated user and checks the same policy ability as its HTTP endpoint; a denied call answers `Unauthorized.`.
 

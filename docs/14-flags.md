@@ -35,7 +35,7 @@ An unknown code, or a flag whose `applies_to` doesn't include the record's kind,
 
 Changing a record's flags needs the `assign` ability of `FlagPolicy` (`showroom.policies`), on top of `update` on the record. It is asked only when the set changes: a request that sends the flags the record already has needs only `update`. Without `assign`, a flag change answers `403` over HTTP and an error over MCP, and nothing is written. In a batch upsert, the record fails at `flags` and the others are still written.
 
-The bundled policy allows any authenticated user. Flags such as `restricted` carry down whole owner trees, so point `FlagModel` at a policy of your own that limits `assign` to the people who set commercial terms:
+The bundled policy asks for the `showroom.flags.assign` ability, which only the default `admin` role holds. Flags such as `restricted` carry down whole owner trees, so grant it only to the people who set commercial terms, or point `FlagModel` at a policy of your own:
 
 ```php
 'policies' => [

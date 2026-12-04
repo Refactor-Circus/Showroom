@@ -18,7 +18,7 @@ final class StartExportRequest extends Request
 {
     public function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', ProductModel::class);
+        return parent::authorize() && $this->allows('export', ProductModel::class);
     }
 
     public function rules(): array

@@ -9,10 +9,10 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 | `tables.*` | `showroom_*` | The table each record lives in, by key (`products`, `product_models`, `categories`, `external_ids`, `flags`, `flag_assignments`, ...). Set before migrating; keys left out keep their default |
 | `routes.enabled` | `true` | Register the HTTP API |
 | `routes.prefix` | `showroom` | API path prefix |
-| `routes.middleware` | `['api']` | API middleware. Add authentication. |
+| `routes.middleware` | `['api', 'auth:api']` | API middleware: Passport's `api` guard by default. Replace `auth:api` to use another guard (`['api', 'auth:sanctum']`) |
 | `mcp.web.enabled` | `false` | Serve MCP over HTTP |
 | `mcp.web.route` | `mcp/showroom` | MCP web route |
-| `mcp.web.middleware` | `[]` | MCP web middleware. Add authentication. |
+| `mcp.web.middleware` | `['api', 'auth:api']` | MCP web middleware: Passport's `api` guard by default, like the API |
 | `mcp.local.enabled` | `false` | Register the local (stdio) MCP server |
 | `mcp.local.handle` | `showroom` | Local server handle |
 | `cortex.enabled` | `true` | Register with Cortex when it is installed |

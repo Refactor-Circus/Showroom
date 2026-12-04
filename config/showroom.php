@@ -66,9 +66,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | The policy the Gate uses for each Showroom model. The bundled policies
-    | let any authenticated user manage the catalog; point a model at a class
-    | of your own (extending the bundled one, or not) to restrict who may read
-    | or change it.
+    | ask Showroom's named abilities, `showroom.{resource}.{action}` (such as
+    | `showroom.products.view` or `showroom.products.update`), of the role
+    | store (refactor-circus/guardian) or, without one, the app's Gate, where
+    | an ability nobody defines is denied. Point a model at a class of your
+    | own (extending the bundled one, or not) to decide differently.
     |
     | Records that belong to another follow its policy: an association its
     | source product or product model, a version and a completeness score
@@ -77,8 +79,8 @@ return [
     | indexes the product policy. Every model has an entry; remove one to
     | leave that model without a policy.
     |
-    | FlagPolicy also has an `assign` ability: who may change which flags a
-    | product or owner carries. It is checked on top of `update` on the
+    | FlagPolicy also has an `assign` ability (`showroom.flags.assign`): who
+    | may change which flags a product or owner carries. It is checked on top of `update` on the
     | record, and only when its flags change. Flags such as `restricted`
     | carry down whole owner trees, so restrict `assign` to the people who
     | set commercial terms.
@@ -156,16 +158,22 @@ return [
     | HTTP API Routes
     |--------------------------------------------------------------------------
     |
-    | The prefix and middleware applied to the Showroom API routes. Add
-    | authentication middleware before exposing these in production — they
-    | change the catalog every product depends on.
+    | The prefix and middleware applied to the Showroom API routes. They
+    | sign in through Laravel Passport by default (`auth:api`): run
+    | `php artisan passport:install`, give the `api` guard the `passport`
+    | driver in config/auth.php and add `HasApiTokens` to the user model.
+    | A page that runs Passport's `CreateFreshApiToken` calls the API with
+    | its `laravel_token` cookie. To keep another guard, replace `auth:api`
+    | here (for example
+    | `['api', 'auth:sanctum']`); keep an auth middleware, since these
+    | routes change the catalog every product depends on.
     |
     */
 
     'routes' => [
         'enabled' => true,
         'prefix' => 'showroom',
-        'middleware' => ['api'],
+        'middleware' => ['api', 'auth:api'],
     ],
 
     /*
@@ -175,7 +183,8 @@ return [
     |
     | Showroom exposes the same operations over MCP as over HTTP: both
     | surfaces call one Action, so they cannot drift. Both transports ship
-    | disabled. When enabling the web transport, add auth middleware.
+    | disabled. The web transport signs in through Laravel Passport, like
+    | the API (`auth:api`); replace it to keep another guard.
     |
     */
 
@@ -183,7 +192,7 @@ return [
         'web' => [
             'enabled' => false,
             'route' => 'mcp/showroom',
-            'middleware' => [],
+            'middleware' => ['api', 'auth:api'],
         ],
         'local' => [
             'enabled' => false,

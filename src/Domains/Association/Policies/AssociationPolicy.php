@@ -15,6 +15,21 @@ use RefactorCircus\Showroom\Support\Policies\Policy;
  */
 class AssociationPolicy extends Policy
 {
+    /**
+     * Listing, asked without a record, needs `view` on a kind of record it
+     * belongs to, and creating one `update`, as adding it changes that
+     * record.
+     */
+    protected function resources(): array
+    {
+        return ['products', 'product-models'];
+    }
+
+    public function create(Model $user): bool
+    {
+        return $this->permits($user, 'update');
+    }
+
     public function view(Model $user, Model $model): bool
     {
         return $model instanceof AssociationModel && $this->defersTo($user, 'view', $model->source);

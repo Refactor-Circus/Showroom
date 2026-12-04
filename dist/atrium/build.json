@@ -1,6 +1,6 @@
 {
   "key": "showroom",
-  "shared_api": "1.0",
+  "shared_api": "2.0",
   "root": "../../atrium",
   "inputs": [
     "src",
@@ -9,5 +9,5 @@
     "vite.config.ts",
     "pnpm-lock.yaml"
   ],
-  "hash": "460395090f62b9f2a6734aa1732d8decba6137c894849a41b1edc9634dc23930"
+  "hash": "333cc4e667aea3cfd23690d72ef9333180f4b766f8d3377601dd212edb88d901"
 }

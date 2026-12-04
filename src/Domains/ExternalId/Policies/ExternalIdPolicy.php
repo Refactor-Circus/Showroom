@@ -16,6 +16,21 @@ use RefactorCircus\Showroom\Support\Policies\Policy;
  */
 class ExternalIdPolicy extends Policy
 {
+    /**
+     * Listing, asked without a record, needs `view` on a kind of record it
+     * belongs to, and creating one `update`, as adding it changes that
+     * record.
+     */
+    protected function resources(): array
+    {
+        return ['products', 'owners'];
+    }
+
+    public function create(Model $user): bool
+    {
+        return $this->permits($user, 'update');
+    }
+
     public function view(Model $user, Model $model): bool
     {
         return $model instanceof ExternalIdModel && $this->defersTo($user, 'view', $model->subject);

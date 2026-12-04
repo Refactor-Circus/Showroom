@@ -35,6 +35,16 @@ php artisan vendor:publish --tag="showroom-lang"
 
 `--tag="showroom"` publishes all of them at once. For an admin panel, see [Front end: Atrium v2](#front-end-atrium-v2).
 
+### Authentication
+
+The JSON API (`showroom.routes.middleware`) and the MCP web transport (`showroom.mcp.web.middleware`) sign in through [Laravel Passport](https://laravel.com/docs/passport) by default: `['api', 'auth:api']`. Showroom requires `laravel/passport`; install it in the host as its docs say:
+
+1. `php artisan passport:install` (the keys and the OAuth tables);
+2. give the `api` guard the `passport` driver in `config/auth.php`: `'api' => ['driver' => 'passport', 'provider' => 'users']`;
+3. add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model.
+
+Atrium 2.1's page runs Passport's `CreateFreshApiToken`, so Showroom's Atrium module calls the API with Passport's `laravel_token` cookie and needs nothing else. Scripts and other origins send a Passport access token in the `Authorization` header. To keep another guard, publish the config and replace `auth:api` (for example `'middleware' => ['api', 'auth:sanctum']`, and the same for `showroom.mcp.web.middleware`). In tests, sign in to the `api` guard: `actingAs($user, 'api')` or `Passport::actingAs($user)`.
+
 Every table can be renamed before migrating: publish the config and set `showroom.tables` (keys such as `products`, `product_models`, `categories`; a published config that lists only some keeps the defaults for the rest). Migrations, models, validation rules and queries all read it.
 
 ## Attributes
@@ -232,7 +242,7 @@ See [docs/05-search.md](docs/05-search.md).
 
 ## HTTP API
 
-Routes live under `/showroom` with the `api` middleware by default (`showroom.routes`). **Add authentication middleware before exposing them.**
+Routes live under `/showroom` with `['api', 'auth:api']` by default (`showroom.routes`): callers sign in through Passport, see [Authentication](#authentication). Keep an auth middleware there if you change it: these routes change the catalog every product depends on.
 
 | Method | Path | |
 |---|---|---|
@@ -275,9 +285,88 @@ Routes live under `/showroom` with the `api` middleware by default (`showroom.ro
 
 Product search is page-numbered; other listings are cursor paginated (`cursor`, `per_page`). A broken catalog rule — deleting a non-empty group, adding options to a text attribute — answers `409` with a message. See [docs/09-api.md](docs/09-api.md).
 
-`stats`, `search` and `settings-summary` are the read-only `Catalog` domain: views across the other domains for a front end's overview page, ⌘K search and settings panel. `stats` caches its completeness figures for `showroom.stats.cache_seconds` (60 by default; `0` reads them fresh). Search covers only the record types the caller may list (`viewAny`), and answers `403` when that is none of them; stats and the settings summary need `viewAny` on products.
+`stats`, `search` and `settings-summary` are the read-only `Catalog` domain: views across the other domains for a front end's overview page, ⌘K search and settings panel. `stats` caches its completeness figures for `showroom.stats.cache_seconds` (60 by default; `0` reads them fresh). Search covers only the record types the caller may list (`viewAny`), and answers `403` when that is none of them; stats need `viewAny` on products and the settings summary `showroom.settings.view`.
 
-With `showroom.authorization` on (the default), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies let any authenticated user manage the catalog; point a model at your own class to restrict it. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
+With `showroom.authorization` on (the default), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies check Showroom's permissions (below); point a model at your own class to decide differently. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
+
+### Permissions
+
+Since v2.1.0 the bundled policies ask for a named ability, `showroom.{resource}.{action}`, through Keystone's `Permissions`: `viewAny` and `view` need `view`, `create`, `update` and `delete` their own ability. Showroom declares them in Keystone's `Abilities` registry, so a role store such as [refactor-circus/guardian](https://github.com/Refactor-Circus/Guardian) lists them, seeds its default roles with them (`php artisan guardian:sync-permissions`) and grants them. Without a role store, Keystone asks your app's Gate, so define them there (`Gate::define('showroom.products.view', ...)`, or a `Gate::before()` that grants them); an ability nobody defines is denied.
+
+Records that belong to another have no abilities of their own: an association, a version, a completeness score and an external id follow the record they belong to. Workflow transitions ask `review` (approve, reject), `publish` (publish, unpublish) or `update` (submit, archive, restore); reverting asks `update`. Imports and exports ask `showroom.products.import` and `showroom.products.export`; the history route and tool ask `showroom.history.view` and `view` on the record asked about.
+
+The default roles: `admin` gets every ability (Showroom has no purge, secrets or install-wide switches to hold back); `member` gets `view` on every catalog record, so it may browse the catalog but not change it, import, export, review, publish, or read the settings summary or history.
+
+| Ability | Allows | Granted to |
+| --- | --- | --- |
+| `showroom.products.view` | View products, their versions and completeness, and the catalog figures | admin, member |
+| `showroom.products.create` | Create products | admin |
+| `showroom.products.update` | Edit products, their values, associations and assets, submit, archive, restore and revert them | admin |
+| `showroom.products.delete` | Delete products | admin |
+| `showroom.products.review` | Approve or reject products in review | admin |
+| `showroom.products.publish` | Publish and unpublish products | admin |
+| `showroom.products.import` | Import products from a file | admin |
+| `showroom.products.export` | Export products to a file | admin |
+| `showroom.product-models.view` | View product models | admin, member |
+| `showroom.product-models.create` | Create product models | admin |
+| `showroom.product-models.update` | Edit product models and their associations | admin |
+| `showroom.product-models.delete` | Delete product models | admin |
+| `showroom.families.view` | View families | admin, member |
+| `showroom.families.create` | Create families | admin |
+| `showroom.families.update` | Edit families | admin |
+| `showroom.families.delete` | Delete families | admin |
+| `showroom.family-variants.view` | View family variants | admin, member |
+| `showroom.family-variants.create` | Create family variants | admin |
+| `showroom.family-variants.update` | Edit family variants | admin |
+| `showroom.family-variants.delete` | Delete family variants | admin |
+| `showroom.attributes.view` | View attributes | admin, member |
+| `showroom.attributes.create` | Create attributes | admin |
+| `showroom.attributes.update` | Edit attributes | admin |
+| `showroom.attributes.delete` | Delete attributes | admin |
+| `showroom.attribute-groups.view` | View attribute groups | admin, member |
+| `showroom.attribute-groups.create` | Create attribute groups | admin |
+| `showroom.attribute-groups.update` | Edit attribute groups | admin |
+| `showroom.attribute-groups.delete` | Delete attribute groups | admin |
+| `showroom.attribute-options.view` | View the options of select attributes | admin, member |
+| `showroom.attribute-options.create` | Add options to select attributes | admin |
+| `showroom.attribute-options.update` | Edit attribute options | admin |
+| `showroom.attribute-options.delete` | Delete attribute options | admin |
+| `showroom.association-types.view` | View association types | admin, member |
+| `showroom.association-types.create` | Create association types | admin |
+| `showroom.association-types.update` | Edit association types | admin |
+| `showroom.association-types.delete` | Delete association types | admin |
+| `showroom.categories.view` | View categories | admin, member |
+| `showroom.categories.create` | Create categories | admin |
+| `showroom.categories.update` | Edit and move categories | admin |
+| `showroom.categories.delete` | Delete categories | admin |
+| `showroom.channels.view` | View channels | admin, member |
+| `showroom.channels.create` | Create channels | admin |
+| `showroom.channels.update` | Edit channels | admin |
+| `showroom.channels.delete` | Delete channels | admin |
+| `showroom.locales.view` | View locales | admin, member |
+| `showroom.locales.create` | Create locales | admin |
+| `showroom.locales.update` | Edit locales | admin |
+| `showroom.locales.delete` | Delete locales | admin |
+| `showroom.owners.view` | View owners | admin, member |
+| `showroom.owners.create` | Create owners | admin |
+| `showroom.owners.update` | Edit owners | admin |
+| `showroom.owners.delete` | Delete owners | admin |
+| `showroom.owner-types.view` | View owner types | admin, member |
+| `showroom.owner-types.create` | Create owner types | admin |
+| `showroom.owner-types.update` | Edit owner types | admin |
+| `showroom.owner-types.delete` | Delete owner types | admin |
+| `showroom.flags.view` | View flags | admin, member |
+| `showroom.flags.create` | Create flags | admin |
+| `showroom.flags.update` | Edit flags | admin |
+| `showroom.flags.delete` | Delete flags | admin |
+| `showroom.flags.assign` | Change which flags a product or owner carries | admin |
+| `showroom.assets.view` | View assets | admin, member |
+| `showroom.assets.create` | Upload assets | admin |
+| `showroom.assets.update` | Edit assets and link them to records | admin |
+| `showroom.assets.delete` | Delete assets | admin |
+| `showroom.settings.view` | Read how Showroom's API and MCP server are set up | admin |
+| `showroom.history.view` | Read Showroom's history in the audit log | admin |
+
 
 ## MCP
 
@@ -286,7 +375,7 @@ The same operations as the HTTP API, as MCP tools calling the same Actions. Both
 ```php
 // config/showroom.php
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/showroom', 'middleware' => ['auth:api']],
+    'web' => ['enabled' => true, 'route' => 'mcp/showroom', 'middleware' => ['api', 'auth:api']],
     'local' => ['enabled' => true, 'handle' => 'showroom'],
 ],
 ```
@@ -304,7 +393,7 @@ The API is described by `openapi.json` at the package root, exported with [Scram
 `client/` is a typed fetch client, `@refactor-circus/showroom-client`, built on [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) with types generated by openapi-typescript from `openapi.json`. Its built `dist/` is committed, so it installs without a build step. It is not published to a registry: install it as a git dependency at a release tag. npm cannot install a subfolder of a repository, so use pnpm or Yarn:
 
 ```bash
-pnpm add "github:Refactor-Circus/Showroom#v2.0.0&path:client"
+pnpm add "github:Refactor-Circus/Showroom#v2.1.0&path:client"
 ```
 
 ```ts
@@ -327,9 +416,9 @@ It runs `composer openapi:export` (which writes `openapi.json`), then `npm --pre
 
 ## Front end: Atrium v2
 
-Showroom's PHP has no screens. [Atrium](https://github.com/Refactor-Circus/Atrium) v2 is the optional admin panel for it: install it in the host (`composer require refactor-circus/atrium`) and it loads Showroom's own Atrium module, which brings the catalog pages, the overview widgets, ⌘K search and the settings panel, calling Showroom's API with the types of `@refactor-circus/showroom-client`.
+Showroom's PHP has no screens. [Atrium](https://github.com/Refactor-Circus/Atrium) v2 is the optional admin panel for it: install it in the host (`composer require refactor-circus/atrium:^2.1`) and it loads Showroom's own Atrium module, which brings the catalog pages, the overview widgets, ⌘K search and the settings panel, calling Showroom's API with the types of `@refactor-circus/showroom-client`.
 
-The module is JS only and needs no Node on the host: its Vue sources live in `atrium/` (left out of the Composer archive), its build is committed in `dist/atrium/`, and `composer.json` declares it under `extra.atrium` (`key` `showroom`, `dist/atrium/atrium.js`, `dist/atrium/atrium.css` and the integration manifest `dist/atrium/integration.json`), which Atrium discovers with `php artisan atrium:discover`. Showroom has no Composer dependency on Atrium. To change it, run `pnpm install`, `pnpm typecheck`, `pnpm test` and `pnpm build` in `atrium/` and commit `dist/atrium/`; `tests/Feature/AtriumModuleTest.php` fails while the build is older than its sources. The module's components compose Nuxt UI, as Atrium's own do; a guard test (`atrium/test/nuxt-ui-guard.test.ts`) fails on any raw button, field, table, disclosure or link.
+The module is JS only and needs no Node on the host: its Vue sources live in `atrium/` (left out of the Composer archive), its build is committed in `dist/atrium/`, and `composer.json` declares it under `extra.atrium` (`key` `showroom`, `dist/atrium/atrium.js`, `dist/atrium/atrium.css` and the integration manifest `dist/atrium/integration.json`), which Atrium discovers with `php artisan atrium:discover`. Since v2.1.0 the module is built against the Atrium 2.1 SDK (shared API `2.0`, recorded in `dist/atrium/build.json`): Atrium 2.1 loads it, and Atrium 2.0 refuses it. Showroom has no Composer dependency on Atrium. To change it, run `pnpm install`, `pnpm typecheck`, `pnpm test` and `pnpm build` in `atrium/` and commit `dist/atrium/`; `tests/Feature/AtriumModuleTest.php` fails while the build is older than its sources. The module's components compose Nuxt UI, as Atrium's own do; a guard test (`atrium/test/nuxt-ui-guard.test.ts`) fails on any raw button, field, table, disclosure or link.
 
 Showroom declares its Atrium integration itself, as static JSON in `atrium/src/integration.json` (no PHP): the `showroom.atrium` feature, the eleven Catalog nav items, the four overview widgets, the settings panel, the ⌘K search source and the 27 screens (keys, kinds, paths and the record types of the product, product model and owner screens). The transfers screen's `flow_prefix` option reads `atrium.integrations.showroom.transfers.flow_prefix` from the host's config (default `showroom:`). To change the integration, edit that file and run `pnpm build`, which validates it against Atrium's schema and copies it to `dist/atrium/integration.json`; `atrium/test/integration.test.ts` checks that every screen, widget, the panel and the search source it declares is registered by the module. Atrium owns the panel's path, middleware and links, and builds them from each record's `type` and `id`. Showroom needs no configuration for it, and the Actions, JSON API and MCP server work the same without it.
 

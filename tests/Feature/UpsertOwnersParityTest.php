@@ -25,7 +25,6 @@ use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * The batch writes owners through OwnerWriter itself, without the single
@@ -216,7 +215,7 @@ it('refuses the same flag changes as the single actions without assign', functio
     config()->set('showroom.authorization', true);
     config()->set('showroom.policies.'.FlagModel::class, ReadOnlyFlagPolicy::class);
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
-    $this->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    $this->actingAs(catalogManager());
 
     $records = [
         ['code' => 'acme', 'flags' => []],
