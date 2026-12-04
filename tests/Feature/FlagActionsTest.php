@@ -207,7 +207,7 @@ it('lets applies_to drop a subject type the flag is not assigned to', function (
     expect($flag->applies_to)->toBe(['owner']);
 });
 
-it('registers FlagPolicy from the config, with an assign ability', function (): void {
+it('registers FlagPolicy from the config, with an assign ability, answering showroom.flags.*', function (): void {
     $flag = createFlag(['code' => 'restricted', 'applies_to' => ['product']]);
     $user = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
     $product = ProductModel::factory()->create();
@@ -215,6 +215,11 @@ it('registers FlagPolicy from the config, with an assign ability', function (): 
     expect(Gate::getPolicyFor(FlagModel::class))->toBeInstanceOf(FlagPolicy::class);
 
     $gate = Gate::forUser($user);
+
+    expect($gate->allows('viewAny', FlagModel::class))->toBeFalse()
+        ->and($gate->allows('assign', [FlagModel::class, $product]))->toBeFalse();
+
+    grantShowroom($user, 'showroom.flags.view', 'showroom.flags.create', 'showroom.flags.update', 'showroom.flags.delete', 'showroom.flags.assign');
 
     expect($gate->allows('viewAny', FlagModel::class))->toBeTrue()
         ->and($gate->allows('view', $flag))->toBeTrue()

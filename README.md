@@ -285,9 +285,88 @@ Routes live under `/showroom` with `['api', 'auth:api']` by default (`showroom.r
 
 Product search is page-numbered; other listings are cursor paginated (`cursor`, `per_page`). A broken catalog rule — deleting a non-empty group, adding options to a text attribute — answers `409` with a message. See [docs/09-api.md](docs/09-api.md).
 
-`stats`, `search` and `settings-summary` are the read-only `Catalog` domain: views across the other domains for a front end's overview page, ⌘K search and settings panel. `stats` caches its completeness figures for `showroom.stats.cache_seconds` (60 by default; `0` reads them fresh). Search covers only the record types the caller may list (`viewAny`), and answers `403` when that is none of them; stats and the settings summary need `viewAny` on products.
+`stats`, `search` and `settings-summary` are the read-only `Catalog` domain: views across the other domains for a front end's overview page, ⌘K search and settings panel. `stats` caches its completeness figures for `showroom.stats.cache_seconds` (60 by default; `0` reads them fresh). Search covers only the record types the caller may list (`viewAny`), and answers `403` when that is none of them; stats need `viewAny` on products and the settings summary `showroom.settings.view`.
 
-With `showroom.authorization` on (the default), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies let any authenticated user manage the catalog; point a model at your own class to restrict it. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
+With `showroom.authorization` on (the default), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies check Showroom's permissions (below); point a model at your own class to decide differently. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
+
+### Permissions
+
+Since v2.1.0 the bundled policies ask for a named ability, `showroom.{resource}.{action}`, through Keystone's `Permissions`: `viewAny` and `view` need `view`, `create`, `update` and `delete` their own ability. Showroom declares them in Keystone's `Abilities` registry, so a role store such as [refactor-circus/guardian](https://github.com/Refactor-Circus/Guardian) lists them, seeds its default roles with them (`php artisan guardian:sync-permissions`) and grants them. Without a role store, Keystone asks your app's Gate, so define them there (`Gate::define('showroom.products.view', ...)`, or a `Gate::before()` that grants them); an ability nobody defines is denied.
+
+Records that belong to another have no abilities of their own: an association, a version, a completeness score and an external id follow the record they belong to. Workflow transitions ask `review` (approve, reject), `publish` (publish, unpublish) or `update` (submit, archive, restore); reverting asks `update`. Imports and exports ask `showroom.products.import` and `showroom.products.export`; the history route and tool ask `showroom.history.view` and `view` on the record asked about.
+
+The default roles: `admin` gets every ability (Showroom has no purge, secrets or install-wide switches to hold back); `member` gets `view` on every catalog record, so it may browse the catalog but not change it, import, export, review, publish, or read the settings summary or history.
+
+| Ability | Allows | Granted to |
+| --- | --- | --- |
+| `showroom.products.view` | View products, their versions and completeness, and the catalog figures | admin, member |
+| `showroom.products.create` | Create products | admin |
+| `showroom.products.update` | Edit products, their values, associations and assets, submit, archive, restore and revert them | admin |
+| `showroom.products.delete` | Delete products | admin |
+| `showroom.products.review` | Approve or reject products in review | admin |
+| `showroom.products.publish` | Publish and unpublish products | admin |
+| `showroom.products.import` | Import products from a file | admin |
+| `showroom.products.export` | Export products to a file | admin |
+| `showroom.product-models.view` | View product models | admin, member |
+| `showroom.product-models.create` | Create product models | admin |
+| `showroom.product-models.update` | Edit product models and their associations | admin |
+| `showroom.product-models.delete` | Delete product models | admin |
+| `showroom.families.view` | View families | admin, member |
+| `showroom.families.create` | Create families | admin |
+| `showroom.families.update` | Edit families | admin |
+| `showroom.families.delete` | Delete families | admin |
+| `showroom.family-variants.view` | View family variants | admin, member |
+| `showroom.family-variants.create` | Create family variants | admin |
+| `showroom.family-variants.update` | Edit family variants | admin |
+| `showroom.family-variants.delete` | Delete family variants | admin |
+| `showroom.attributes.view` | View attributes | admin, member |
+| `showroom.attributes.create` | Create attributes | admin |
+| `showroom.attributes.update` | Edit attributes | admin |
+| `showroom.attributes.delete` | Delete attributes | admin |
+| `showroom.attribute-groups.view` | View attribute groups | admin, member |
+| `showroom.attribute-groups.create` | Create attribute groups | admin |
+| `showroom.attribute-groups.update` | Edit attribute groups | admin |
+| `showroom.attribute-groups.delete` | Delete attribute groups | admin |
+| `showroom.attribute-options.view` | View the options of select attributes | admin, member |
+| `showroom.attribute-options.create` | Add options to select attributes | admin |
+| `showroom.attribute-options.update` | Edit attribute options | admin |
+| `showroom.attribute-options.delete` | Delete attribute options | admin |
+| `showroom.association-types.view` | View association types | admin, member |
+| `showroom.association-types.create` | Create association types | admin |
+| `showroom.association-types.update` | Edit association types | admin |
+| `showroom.association-types.delete` | Delete association types | admin |
+| `showroom.categories.view` | View categories | admin, member |
+| `showroom.categories.create` | Create categories | admin |
+| `showroom.categories.update` | Edit and move categories | admin |
+| `showroom.categories.delete` | Delete categories | admin |
+| `showroom.channels.view` | View channels | admin, member |
+| `showroom.channels.create` | Create channels | admin |
+| `showroom.channels.update` | Edit channels | admin |
+| `showroom.channels.delete` | Delete channels | admin |
+| `showroom.locales.view` | View locales | admin, member |
+| `showroom.locales.create` | Create locales | admin |
+| `showroom.locales.update` | Edit locales | admin |
+| `showroom.locales.delete` | Delete locales | admin |
+| `showroom.owners.view` | View owners | admin, member |
+| `showroom.owners.create` | Create owners | admin |
+| `showroom.owners.update` | Edit owners | admin |
+| `showroom.owners.delete` | Delete owners | admin |
+| `showroom.owner-types.view` | View owner types | admin, member |
+| `showroom.owner-types.create` | Create owner types | admin |
+| `showroom.owner-types.update` | Edit owner types | admin |
+| `showroom.owner-types.delete` | Delete owner types | admin |
+| `showroom.flags.view` | View flags | admin, member |
+| `showroom.flags.create` | Create flags | admin |
+| `showroom.flags.update` | Edit flags | admin |
+| `showroom.flags.delete` | Delete flags | admin |
+| `showroom.flags.assign` | Change which flags a product or owner carries | admin |
+| `showroom.assets.view` | View assets | admin, member |
+| `showroom.assets.create` | Upload assets | admin |
+| `showroom.assets.update` | Edit assets and link them to records | admin |
+| `showroom.assets.delete` | Delete assets | admin |
+| `showroom.settings.view` | Read how Showroom's API and MCP server are set up | admin |
+| `showroom.history.view` | Read Showroom's history in the audit log | admin |
+
 
 ## MCP
 

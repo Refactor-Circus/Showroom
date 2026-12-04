@@ -11,6 +11,7 @@ Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, whic
 - **The Atrium module needs Atrium 2.1.** `dist/atrium/` is built against the Atrium 2.1 SDK, so its `build.json` records shared API `2.0`. Atrium 2.1 loads it; Atrium 2.0 refuses a module built for shared API `2.x` (and Atrium 2.1 refuses the v2.0.0 module, built for `1.0`). The module's code is unchanged.
 - **The API routes need Passport's `auth:api`.** `showroom.routes.middleware` changes from `['api']` to `['api', 'auth:api']`, and `showroom.mcp.web.middleware` from `[]` to `['api', 'auth:api']`. A guest now gets `401` from every API route, even with `showroom.authorization` off. A published config keeps its old value, and with it the old behaviour.
 - **Showroom requires `laravel/passport` (`^13.12`).** Composer installs it with Showroom.
+- **The bundled policies check permissions instead of letting every signed-in user in** (user decision, 2026-12-04). Each asks a named ability, `showroom.{resource}.{action}`, through Keystone's `Permissions`: `view` for `viewAny` and `view`, then `create`, `update` and `delete`, for products, product models, families, family variants, attributes, attribute groups, attribute options, association types, categories, channels, locales, owners, owner types, flags and assets. Flag assignment asks `showroom.flags.assign`; approving and rejecting a product `showroom.products.review`, publishing and unpublishing `showroom.products.publish`; imports and exports `showroom.products.import` and `showroom.products.export` (they asked `create` and `viewAny` on products); the settings summary `showroom.settings.view` (it asked `viewAny` on products); the history route and tool `showroom.history.view`. Associations, versions, completeness scores and external ids still follow the record they belong to. With `showroom.authorization` on, a signed-in user without the ability now gets `403`. Policies an app swapped in through `showroom.policies` are unchanged.
 
 ### Upgrading to v2.1.0
 
@@ -18,6 +19,12 @@ Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, whic
 2. Install Passport: `php artisan passport:install`, give the `api` guard the `passport` driver in `config/auth.php` (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model. Atrium 2.1's page runs `CreateFreshApiToken`, so the module calls Showroom's API with Passport's `laravel_token` cookie; scripts and other origins send a Passport access token. See the README's "Authentication".
 3. If you published `config/showroom.php`, set `routes.middleware` to `['api', 'auth:api']` (and `mcp.web.middleware` if you serve MCP over HTTP), or keep another guard there on purpose (`['api', 'auth:sanctum']`).
 4. Tests that call the API signed in with `actingAs($user)` on the session guard no longer reach it: sign in to the `api` guard (`actingAs($user, 'api')` or `Passport::actingAs($user)`).
+5. Grant Showroom's permissions (the README's "Permissions" lists them). With refactor-circus/guardian, run `php artisan guardian:sync-permissions`, then grant the new `showroom.*` abilities to your existing roles; roles Guardian creates from now on get the defaults (`admin` every ability, `member` the catalog `view` abilities). Without a role store, define them on your app's Gate (`Gate::define('showroom.products.view', ...)`, or a `Gate::before()` that grants the `showroom.*` abilities to the right users), or every signed-in user is refused. In tests, grant them with Keystone's `FakePermissions::install()->grant($user, 'showroom.products.view')`.
+
+### Added
+
+- `ShowroomAbilities` declares every Showroom ability, with a description and its default roles, in Keystone's `Abilities` registry from `ShowroomServiceProvider::boot()`, so a role store can list, seed and grant them.
+- `ProductPolicy` gains `transition`, `import` and `export`.
 
 ### Changed
 

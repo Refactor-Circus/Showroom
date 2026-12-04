@@ -22,7 +22,6 @@ use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * New simple products in a batch are written in bulk, beside the per-record
@@ -46,7 +45,7 @@ beforeEach(function (): void {
     FlagModel::factory()->create(['code' => 'clearance', 'applies_to' => ['product'], 'sort_order' => 2]);
 
     // Versions name their author.
-    $this->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    $this->actingAs(catalogManager());
 
     // Both paths stamp external ids synced now, compared as written.
     $this->travelTo(Carbon::parse('2026-11-10 09:00:00'));

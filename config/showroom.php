@@ -66,9 +66,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | The policy the Gate uses for each Showroom model. The bundled policies
-    | let any authenticated user manage the catalog; point a model at a class
-    | of your own (extending the bundled one, or not) to restrict who may read
-    | or change it.
+    | ask Showroom's named abilities, `showroom.{resource}.{action}` (such as
+    | `showroom.products.view` or `showroom.products.update`), of the role
+    | store (refactor-circus/guardian) or, without one, the app's Gate, where
+    | an ability nobody defines is denied. Point a model at a class of your
+    | own (extending the bundled one, or not) to decide differently.
     |
     | Records that belong to another follow its policy: an association its
     | source product or product model, a version and a completeness score
@@ -77,8 +79,8 @@ return [
     | indexes the product policy. Every model has an entry; remove one to
     | leave that model without a policy.
     |
-    | FlagPolicy also has an `assign` ability: who may change which flags a
-    | product or owner carries. It is checked on top of `update` on the
+    | FlagPolicy also has an `assign` ability (`showroom.flags.assign`): who
+    | may change which flags a product or owner carries. It is checked on top of `update` on the
     | record, and only when its flags change. Flags such as `restricted`
     | carry down whole owner trees, so restrict `assign` to the people who
     | set commercial terms.

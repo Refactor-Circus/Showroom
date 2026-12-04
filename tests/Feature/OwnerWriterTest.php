@@ -17,7 +17,6 @@ use RefactorCircus\Showroom\Domains\Owner\Services\OwnerWriter;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * OwnerWriter holds the placement, slug, external-id and flag rules that
@@ -162,7 +161,7 @@ function writerSignInWithoutAssign(): void
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
 
-    test()->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    test()->actingAs(catalogManager());
 }
 
 describe('creating', function (): void {

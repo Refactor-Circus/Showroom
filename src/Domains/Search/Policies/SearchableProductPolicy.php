@@ -15,6 +15,14 @@ use RefactorCircus\Showroom\Support\Policies\Policy;
  */
 class SearchableProductPolicy extends Policy
 {
+    /**
+     * Every check below asks the product policy, which names these.
+     */
+    protected function resources(): array
+    {
+        return ['products'];
+    }
+
     public function viewAny(Model $user): bool
     {
         return Gate::forUser($user)->allows('viewAny', ProductModel::class);

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Gate;
-use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use Workbench\App\Models\User;
 
 it('answers the settings summary', function (): void {
@@ -22,19 +21,22 @@ it('answers the settings summary', function (): void {
         ]]);
 });
 
-it('refuses a guest, and a user who may not list products, while authorization is on', function (): void {
+it('refuses a guest, and a user without showroom.settings.view, while authorization is on', function (): void {
     config()->set('showroom.authorization', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
     $this->asGuest()->getJson(route('showroom.settings-summary.show'))->assertUnauthorized();
 
+    // Reading the catalog is not enough.
+    grantShowroom($ann, 'showroom.products.view');
+
+    $this->actingAs($ann)->getJson(route('showroom.settings-summary.show'))->assertForbidden();
+
+    grantShowroom($ann, 'showroom.settings.view');
+
     $this->actingAs($ann)->getJson(route('showroom.settings-summary.show'))
         ->assertOk()
         ->assertJsonPath('data.authorization', true);
-
-    Gate::before(fn (mixed $user, string $ability, array $arguments): ?bool => $ability === 'viewAny' && ($arguments[0] ?? null) === ProductModel::class ? false : null);
-
-    $this->actingAs($ann)->getJson(route('showroom.settings-summary.show'))->assertForbidden();
 });
 
 it('answers anyone while authorization is off', function (): void {

@@ -74,13 +74,14 @@ function seedCatalogSearch(): array
 }
 
 /**
- * Let every user list only the given record types.
- *
- * @param  class-string<Model>  ...$models
+ * Let the user list only the given record types: grant `view` on each
+ * resource (`products`, `owners`).
  */
-function allowListingOnly(string ...$models): void
+function allowListingOnly(User $user, string ...$resources): void
 {
-    Gate::before(fn (mixed $user, string $ability, array $arguments): ?bool => $ability === 'viewAny' && ! in_array($arguments[0] ?? null, $models, true) ? false : null);
+    foreach ($resources as $resource) {
+        grantShowroom($user, 'showroom.'.$resource.'.view');
+    }
 }
 
 /**
@@ -205,7 +206,7 @@ it('skips the types the user may not list while authorization is on', function (
     seedCatalogSearch();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    allowListingOnly(ProductModel::class, OwnerModel::class);
+    allowListingOnly($ann, 'products', 'owners');
 
     expect(hitKeys(searchCatalog(['q' => 'oak'], $ann)))->toBe(['products:OAK-1', 'products:OAK-2', 'owners:oakwood'])
         ->and(hitKeys(searchCatalog(['q' => 'oak', 'type' => 'assets'], $ann)))->toBe([])
@@ -217,7 +218,8 @@ it('searches every type while authorization is off', function (): void {
     config()->set('showroom.authorization', false);
     seedCatalogSearch();
 
-    allowListingOnly();
+    // No one holds any ability, and the policies are not asked.
+    Gate::before(fn (): bool => false);
 
     expect(searchCatalog(['q' => 'oak']))->toHaveCount(11);
 });

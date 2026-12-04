@@ -15,7 +15,7 @@ final class StartImportMcpRequest extends Request
 {
     protected function authorize(): bool
     {
-        return parent::authorize() && $this->allows('create', ProductModel::class);
+        return parent::authorize() && $this->allows('import', ProductModel::class);
     }
 
     protected function rules(): array

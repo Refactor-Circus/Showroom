@@ -13,7 +13,6 @@ use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /**
  * Assign a flag to a product by writing its row directly.
@@ -127,7 +126,7 @@ it('checks every flag request against FlagPolicy', function (): void {
     $this->postJson(route('showroom.flags.store'), ['code' => 'clearance', 'applies_to' => ['product']])->assertUnauthorized();
 
     useFlagPolicy(ReadOnlyFlagPolicy::class);
-    $this->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    $this->actingAs(catalogManager());
 
     $this->getJson(route('showroom.flags.index'))->assertOk();
     $this->getJson(route('showroom.flags.show', ['flag' => 'restricted']))->assertOk();

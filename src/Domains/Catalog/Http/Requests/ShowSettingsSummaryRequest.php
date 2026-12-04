@@ -8,18 +8,16 @@ use Illuminate\Http\JsonResponse;
 use RefactorCircus\Keystone\Http\Requests\Request;
 use RefactorCircus\Showroom\Domains\Catalog\Actions\ShowSettingsSummaryAction;
 use RefactorCircus\Showroom\Domains\Catalog\Resources\SettingsSummaryResource;
-use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 
 final class ShowSettingsSummaryRequest extends Request
 {
     /**
-     * Showroom has no ability of its own for its settings, so reading them
-     * takes being a signed-in catalog reader: one who may list products
-     * (D-005).
+     * Reading the settings takes `showroom.settings.view`, asked of the
+     * bound `Permissions` (a role store, or the host's Gate).
      */
     public function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', ProductModel::class);
+        return parent::authorize() && $this->authorizer()->allows($this->user(), 'showroom.settings.view');
     }
 
     public function persist(): JsonResponse

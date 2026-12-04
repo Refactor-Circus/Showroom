@@ -9,11 +9,11 @@ use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use Workbench\App\Models\User;
 
 /**
- * Let every user list only products.
+ * Let the user list only products.
  */
-function allowListingOnlyProducts(): void
+function allowListingOnlyProducts(User $user): void
 {
-    Gate::before(fn (mixed $user, string $ability, array $arguments): ?bool => $ability === 'viewAny' && ($arguments[0] ?? null) !== ProductModel::class ? false : null);
+    grantShowroom($user, 'showroom.products.view');
 }
 
 /**
@@ -91,7 +91,7 @@ it('refuses a type the user may not list', function (): void {
     seedSearchApiCatalog();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    allowListingOnlyProducts();
+    allowListingOnlyProducts($ann);
 
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak', 'type' => 'categories']))->assertForbidden();
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak', 'type' => 'products']))->assertOk()->assertJsonCount(1, 'data');
@@ -102,7 +102,7 @@ it('answers a user allowed only products with product hits alone', function (): 
     seedSearchApiCatalog();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    allowListingOnlyProducts();
+    allowListingOnlyProducts($ann);
 
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak']))
         ->assertOk()

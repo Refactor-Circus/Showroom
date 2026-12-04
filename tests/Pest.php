@@ -2,16 +2,21 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
+use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
+use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
+use RefactorCircus\Showroom\Support\Authorization\ShowroomAbilities;
 use RefactorCircus\Showroom\Tests\CortexTestCase;
 use RefactorCircus\Showroom\Tests\KeenTestCase;
 use RefactorCircus\Showroom\Tests\OpenApiTestCase;
 use RefactorCircus\Showroom\Tests\RenamedTablesTestCase;
 use RefactorCircus\Showroom\Tests\TestCase;
+use Workbench\App\Models\User;
 
 uses(TestCase::class)->in('Feature', 'Unit');
 uses(CortexTestCase::class)->in('Cortex');
@@ -29,6 +34,37 @@ uses(OpenApiTestCase::class)->in('OpenApi');
 function mcpTool(string $tool, array $arguments = []): TestResponse
 {
     return McpTools::call(ShowroomServer::class, $tool, $arguments);
+}
+
+/**
+ * Grant the user Showroom abilities through Keystone's in-memory
+ * permissions, installed on first use: the ones named, or every Showroom
+ * ability when none is.
+ */
+function grantShowroom(Authenticatable $user, string ...$abilities): FakePermissions
+{
+    $permissions = app(Permissions::class);
+    $fake = $permissions instanceof FakePermissions ? $permissions : FakePermissions::install();
+
+    foreach ($abilities === [] ? array_keys(ShowroomAbilities::ABILITIES) : $abilities as $ability) {
+        $fake->grant($user, $ability);
+    }
+
+    return $fake;
+}
+
+/**
+ * A signed-up user, Ann, who holds every Showroom ability: the catalog
+ * manager the bundled policies let do anything, for tests that turn
+ * authorization on and restrict one thing.
+ */
+function catalogManager(): User
+{
+    $user = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
+
+    grantShowroom($user);
+
+    return $user;
 }
 
 /**

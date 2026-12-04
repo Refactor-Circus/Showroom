@@ -9,13 +9,24 @@ use RefactorCircus\Showroom\Domains\Product\Mcp\Requests\ProductRequest;
 use RefactorCircus\Showroom\Domains\Product\Resources\ProductResource;
 use RefactorCircus\Showroom\Domains\Workflow\Actions\TransitionProductAction;
 use RefactorCircus\Showroom\Domains\Workflow\Data\TransitionProductData;
+use RefactorCircus\Showroom\Domains\Workflow\Enums\Transition;
 use RefactorCircus\Showroom\Support\RecordLookup;
 
 final class TransitionProductMcpRequest extends ProductRequest
 {
+    /**
+     * The transition decides the ability (see `ProductPolicy::transition()`);
+     * one that is no transition is asked as `update`, and validation then
+     * refuses it.
+     */
     protected function authorize(): bool
     {
-        return $this->allows('update', $this->product());
+        $value = $this->get('transition');
+        $transition = is_string($value) ? Transition::tryFrom($value) : null;
+
+        return $transition === null
+            ? $this->allows('update', $this->product())
+            : $this->allows('transition', $this->product(), [$transition]);
     }
 
     protected function rules(): array
