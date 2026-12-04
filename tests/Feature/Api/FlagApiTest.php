@@ -123,7 +123,7 @@ it('checks every flag request against FlagPolicy', function (): void {
     config()->set('showroom.authorization', true);
     FlagModel::factory()->create(['code' => 'restricted']);
 
-    $this->getJson(route('showroom.flags.index'))->assertUnauthorized();
+    $this->asGuest()->getJson(route('showroom.flags.index'))->assertUnauthorized();
     $this->postJson(route('showroom.flags.store'), ['code' => 'clearance', 'applies_to' => ['product']])->assertUnauthorized();
 
     useFlagPolicy(ReadOnlyFlagPolicy::class);

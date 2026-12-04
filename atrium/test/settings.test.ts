@@ -14,9 +14,9 @@ import fixture from '@refactor-circus/atrium/fixtures/integrations/showroom.json
 const summary = {
   data: {
     authorization: true,
-    routes: { enabled: true, prefix: 'showroom', middleware: ['api'] },
+    routes: { enabled: true, prefix: 'showroom', middleware: ['api', 'auth:api'] },
     mcp: {
-      web: { enabled: true, route: 'mcp/showroom', middleware: ['api'] },
+      web: { enabled: true, route: 'mcp/showroom', middleware: ['api', 'auth:api'] },
       local: { enabled: false, handle: 'showroom' }
     },
     pagination: { per_page: 25, max_per_page: 100 }

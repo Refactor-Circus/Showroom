@@ -5,7 +5,7 @@ A typed fetch client for Showroom's JSON API, built on [openapi-fetch](https://o
 The client is not published to a registry. Install it from the Showroom repository at a release tag; `dist/` is committed, so it needs no build step. npm cannot install a subfolder of a git repository, so use pnpm or Yarn:
 
 ```sh
-pnpm add "github:Refactor-Circus/Showroom#v2.0.0&path:client"
+pnpm add "github:Refactor-Circus/Showroom#v2.1.0&path:client"
 ```
 
 ## Usage

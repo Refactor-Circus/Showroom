@@ -74,7 +74,7 @@ it('refuses a missing q, an unknown type and a limit out of range', function (ar
 it('refuses a guest while authorization is on', function (): void {
     config()->set('showroom.authorization', true);
 
-    $this->getJson(route('showroom.search.index', ['q' => 'oak']))->assertUnauthorized();
+    $this->asGuest()->getJson(route('showroom.search.index', ['q' => 'oak']))->assertUnauthorized();
 });
 
 it('refuses a user who may list none of the requested types', function (): void {

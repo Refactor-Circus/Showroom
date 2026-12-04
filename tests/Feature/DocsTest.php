@@ -30,7 +30,7 @@ function showroomChangelog(): string
 }
 
 /**
- * The CHANGELOG's next release: everything under its v2.0.0 heading.
+ * The CHANGELOG's v2.0.0 release: everything under its heading.
  */
 function showroomNextRelease(): string
 {
@@ -95,7 +95,7 @@ it('explains the OpenAPI document and the TypeScript client, their regeneration 
         ->toContain('@refactor-circus/showroom-client')
         ->toContain('composer client:generate')
         ->toContain('tests/OpenApi/OpenApiTest.php')
-        ->toContain('#v2.0.0&path:client')
+        ->toContain('#v2.1.0&path:client')
         ->toContain('createShowroomClient');
 });
 
@@ -142,9 +142,25 @@ it('leaves no Atrium screen reference in the guides', function (): void {
     expect($offending)->toBe([]);
 });
 
-it('heads the next release v2.0.0 with an upgrade note naming every removal and the stats key', function (): void {
+it('heads the changelog with Unreleased and v2.1.0, naming its breaking changes and upgrade steps', function (): void {
     expect(showroomChangelog())
-        ->not->toContain('## [Unreleased]')
+        ->toContain('## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)')
+        ->toContain('## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0)');
+
+    $release = str(showroomChangelog())->after('## [v2.1.0]')->before('## [v2.0.0]')->toString();
+
+    expect($release)
+        ->toContain('### Breaking')
+        ->toContain('Atrium 2.1')
+        ->toContain('shared API `2.0`')
+        ->toContain("['api', 'auth:api']")
+        ->toContain('laravel/passport')
+        ->toContain('### Upgrading to v2.1.0')
+        ->toContain('php artisan passport:install');
+});
+
+it('keeps the v2.0.0 release with an upgrade note naming every removal and the stats key', function (): void {
+    expect(showroomChangelog())
         ->toMatch('/^## \[v2\.0\.0\]/m');
 
     $upgrade = str(showroomNextRelease())->after('### Upgrading to v2.0.0')->before("\n### ")->toString();
@@ -397,4 +413,15 @@ it('mentions no removed audit trail, History nav item or Impex run link', functi
     }
 
     expect($offending)->toBe([]);
+});
+
+it('explains signing in through Passport under Installation', function (): void {
+    expect(showroomReadmeSection('Installation'))
+        ->toContain('### Authentication')
+        ->toContain("['api', 'auth:api']")
+        ->toContain('php artisan passport:install')
+        ->toContain("'api' => ['driver' => 'passport', 'provider' => 'users']")
+        ->toContain('HasApiTokens')
+        ->toContain('`laravel_token`')
+        ->toContain("['api', 'auth:sanctum']");
 });

@@ -46,7 +46,7 @@ it('refuses a guest, and a user who may not list products, while authorization i
     config()->set('showroom.authorization', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    $this->getJson(route('showroom.stats.show'))->assertUnauthorized();
+    $this->asGuest()->getJson(route('showroom.stats.show'))->assertUnauthorized();
 
     $this->actingAs($ann)->getJson(route('showroom.stats.show'))->assertOk();
 

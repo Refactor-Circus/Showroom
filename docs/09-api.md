@@ -1,6 +1,6 @@
 # HTTP API
 
-Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api']`). Disable them with `showroom.routes.enabled`.
+Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api', 'auth:api']`: Laravel Passport, see the README's "Authentication"). Disable them with `showroom.routes.enabled`.
 
 ## Endpoints
 
@@ -191,8 +191,8 @@ Anything else answers `422`. With `showroom.authorization` on, only the types th
 ```json
 {"data": {
   "authorization": true,
-  "routes": {"enabled": true, "prefix": "showroom", "middleware": ["api"]},
-  "mcp": {"web": {"enabled": false, "route": "mcp/showroom", "middleware": []}, "local": {"enabled": false, "handle": "showroom"}},
+  "routes": {"enabled": true, "prefix": "showroom", "middleware": ["api", "auth:api"]},
+  "mcp": {"web": {"enabled": false, "route": "mcp/showroom", "middleware": ["api", "auth:api"]}, "local": {"enabled": false, "handle": "showroom"}},
   "pagination": {"per_page": 25, "max_per_page": 100}
 }}
 ```

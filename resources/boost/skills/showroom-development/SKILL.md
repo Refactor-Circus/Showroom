@@ -33,10 +33,10 @@ php artisan vendor:publish --tag="showroom-config"   # when changing config
 
 ### 2. Secure the surfaces
 
-- `showroom.routes.middleware` defaults to `['api']`: add authentication (for example `auth:sanctum`).
+- `showroom.routes.middleware` defaults to `['api', 'auth:api']` (Laravel Passport, a dependency since v2.1.0): run `php artisan passport:install`, give the `api` guard the `passport` driver in `config/auth.php` and add `HasApiTokens` to the user model. To keep another guard, replace `auth:api` (for example `['api', 'auth:sanctum']`). `showroom.mcp.web.middleware` defaults to the same.
 - `showroom.authorization` is `true` by default: API and MCP calls need an authenticated user and pass the policies in `showroom.policies`. The bundled policies allow any authenticated user; map a model to an app policy to restrict it. Every model has one; associations, versions and completeness scores follow the product (or product model) they belong to.
 - Table names come from `showroom.tables` (`RefactorCircus\Showroom\Support\Tables::name('products')`); rename them before migrating, and never write `showroom_*` table names in app queries.
-- MCP transports ship disabled (`showroom.mcp.web.enabled`, `showroom.mcp.local.enabled`); add auth middleware before enabling the web transport.
+- MCP transports ship disabled (`showroom.mcp.web.enabled`, `showroom.mcp.local.enabled`); the web transport signs in through `auth:api` like the API.
 
 ### 3. Manage the catalog through Actions
 
@@ -68,7 +68,7 @@ Call Actions from each domain's `Actions` namespace (`RefactorCircus\Showroom\Do
 
 ### 5. Call the API from TypeScript
 
-- `openapi.json` (package root) describes every default route; `client/` is `@refactor-circus/showroom-client`, installed as a git dependency at a release tag (`pnpm add "github:Refactor-Circus/Showroom#v2.0.0&path:client"`; npm cannot install a subfolder). `createShowroomClient({ baseUrl, headers?, fetch?, credentials? })` returns openapi-fetch's typed `Client<paths>`: `showroom.GET('/search', { params: { query: { q: 'tee' } } })`.
+- `openapi.json` (package root) describes every default route; `client/` is `@refactor-circus/showroom-client`, installed as a git dependency at a release tag (`pnpm add "github:Refactor-Circus/Showroom#v2.1.0&path:client"`; npm cannot install a subfolder). `createShowroomClient({ baseUrl, headers?, fetch?, credentials? })` returns openapi-fetch's typed `Client<paths>`: `showroom.GET('/search', { params: { query: { q: 'tee' } } })`.
 - Working on Showroom itself: after changing a route, request rules, a Data's `rules()` or a resource, run `composer client:generate` (Scramble export from the workbench, then `npm --prefix client ci` and `npm --prefix client run generate`) and commit `openapi.json` and `client/`. `tests/OpenApi/OpenApiTest.php` fails while either is stale.
 
 ### 6. Choose a search engine

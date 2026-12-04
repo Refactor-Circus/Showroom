@@ -93,7 +93,7 @@ it('registers the policies from the config', function (): void {
 });
 
 it('refuses a guest once authorization is on', function (): void {
-    $this->getJson('/showroom/attributes')->assertUnauthorized();
+    $this->asGuest()->getJson('/showroom/attributes')->assertUnauthorized();
     $this->postJson('/showroom/attributes', ['code' => 'color', 'type' => 'select'])->assertUnauthorized();
     mcpTool(ListAttributesTool::class)->assertHasErrors(['Unauthorized.']);
 });

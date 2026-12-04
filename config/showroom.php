@@ -156,16 +156,22 @@ return [
     | HTTP API Routes
     |--------------------------------------------------------------------------
     |
-    | The prefix and middleware applied to the Showroom API routes. Add
-    | authentication middleware before exposing these in production — they
-    | change the catalog every product depends on.
+    | The prefix and middleware applied to the Showroom API routes. They
+    | sign in through Laravel Passport by default (`auth:api`): run
+    | `php artisan passport:install`, give the `api` guard the `passport`
+    | driver in config/auth.php and add `HasApiTokens` to the user model.
+    | A page that runs Passport's `CreateFreshApiToken` calls the API with
+    | its `laravel_token` cookie. To keep another guard, replace `auth:api`
+    | here (for example
+    | `['api', 'auth:sanctum']`); keep an auth middleware, since these
+    | routes change the catalog every product depends on.
     |
     */
 
     'routes' => [
         'enabled' => true,
         'prefix' => 'showroom',
-        'middleware' => ['api'],
+        'middleware' => ['api', 'auth:api'],
     ],
 
     /*
@@ -175,7 +181,8 @@ return [
     |
     | Showroom exposes the same operations over MCP as over HTTP: both
     | surfaces call one Action, so they cannot drift. Both transports ship
-    | disabled. When enabling the web transport, add auth middleware.
+    | disabled. The web transport signs in through Laravel Passport, like
+    | the API (`auth:api`); replace it to keep another guard.
     |
     */
 
@@ -183,7 +190,7 @@ return [
         'web' => [
             'enabled' => false,
             'route' => 'mcp/showroom',
-            'middleware' => [],
+            'middleware' => ['api', 'auth:api'],
         ],
         'local' => [
             'enabled' => false,
