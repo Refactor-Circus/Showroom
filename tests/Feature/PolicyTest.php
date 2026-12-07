@@ -54,7 +54,7 @@ use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyProductPolicy;
 use Workbench\App\Models\User;
 
 beforeEach(function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
     $this->ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 });
@@ -118,7 +118,7 @@ it('refuses a signed-in user without the abilities, and lets one with them manag
 });
 
 it('leaves the API to the route middleware while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
 
     AttributeModel::factory()->create(['code' => 'name']);
 

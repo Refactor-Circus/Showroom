@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Showroom\Domains\Catalog\Actions;
 
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShowingActionEvent;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShownActionEvent;
 
@@ -19,8 +20,11 @@ final class ShowSettingsSummaryAction
 {
     /**
      * How Showroom is set up for its API and MCP, each value cast as the
-     * package reads it: a switch is on only when it is `true`, middleware
-     * is a list of names, and a page size that is no number is the default.
+     * package reads it: a switch reads as a boolean (env strings such as
+     * "false" included) and falls back to its default when absent or
+     * unreadable (routes, web MCP and authorization on, local MCP off),
+     * middleware is a list of names, and a page size that is no number is
+     * the default.
      *
      * @return Summary
      */
@@ -40,21 +44,23 @@ final class ShowSettingsSummaryAction
      */
     private function perform(): array
     {
+        $package = app(PackageRegistry::class)->get('showroom');
+
         return [
-            'authorization' => config('showroom.authorization') === true,
+            'authorization' => $package->authorizes(),
             'routes' => [
-                'enabled' => config('showroom.routes.enabled') === true,
+                'enabled' => $package->flag('routes.enabled', true),
                 'prefix' => self::string('showroom.routes.prefix'),
                 'middleware' => self::names('showroom.routes.middleware'),
             ],
             'mcp' => [
                 'web' => [
-                    'enabled' => config('showroom.mcp.web.enabled') === true,
+                    'enabled' => $package->flag('mcp.web.enabled', true),
                     'route' => self::string('showroom.mcp.web.route'),
                     'middleware' => self::names('showroom.mcp.web.middleware'),
                 ],
                 'local' => [
-                    'enabled' => config('showroom.mcp.local.enabled') === true,
+                    'enabled' => $package->flag('mcp.local.enabled', false),
                     'handle' => self::string('showroom.mcp.local.handle'),
                 ],
             ],

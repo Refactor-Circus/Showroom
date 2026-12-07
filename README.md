@@ -287,7 +287,7 @@ Product search is page-numbered; other listings are cursor paginated (`cursor`, 
 
 `stats`, `search` and `settings-summary` are the read-only `Catalog` domain: views across the other domains for a front end's overview page, ⌘K search and settings panel. `stats` caches its completeness figures for `showroom.stats.cache_seconds` (60 by default; `0` reads them fresh). Search covers only the record types the caller may list (`viewAny`), and answers `403` when that is none of them; stats need `viewAny` on products and the settings summary `showroom.settings.view`.
 
-With `showroom.authorization` on (the default), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies check Showroom's permissions (below); point a model at your own class to decide differently. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
+With `showroom.authorization.enabled` on (the default, `SHOWROOM_AUTHORIZATION_ENABLED`), every call requires an authenticated user and goes through the policies in `showroom.policies`. The bundled policies check Showroom's permissions (below); point a model at your own class to decide differently. Turned off, every signed-in caller may do everything; the route middleware still requires a sign-in, so keep it off only for trusted server-to-server use. Every model has one: associations, versions and completeness scores follow the policy of the product (or product model) they belong to, and the searchable product Scout indexes follows the product policy.
 
 ### Permissions
 
@@ -370,15 +370,24 @@ The default roles: `admin` gets every ability (Showroom has no purge, secrets or
 
 ## MCP
 
-The same operations as the HTTP API, as MCP tools calling the same Actions. Both transports ship disabled:
+The same operations as the HTTP API, as MCP tools calling the same Actions. The web transport is on by default, behind Passport's `auth:api` like the API; the local (stdio) server, `php artisan mcp:start showroom`, is on only when `APP_ENV=local`:
 
 ```php
 // config/showroom.php
 'mcp' => [
-    'web' => ['enabled' => true, 'route' => 'mcp/showroom', 'middleware' => ['api', 'auth:api']],
-    'local' => ['enabled' => true, 'handle' => 'showroom'],
+    'web' => [
+        'enabled' => filter_var(env('SHOWROOM_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'route' => 'mcp/showroom',
+        'middleware' => ['api', 'auth:api'],
+    ],
+    'local' => [
+        'enabled' => filter_var(env('SHOWROOM_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
+        'handle' => 'showroom',
+    ],
 ],
 ```
+
+Keep an authentication middleware on the web transport. The local server runs as no user, so keep it to local development.
 
 The tools sit behind `search_tools` / `execute_tools`. The catalog is `ShowroomServer::TOOLS`; `show-catalog-stats-tool` and `search-catalog-tool` answer with the same payloads as `GET /showroom/stats` and `GET /showroom/search`. `list-showroom-history-tool` lists the audit history when refactor-circus/keen is installed. See [docs/10-mcp.md](docs/10-mcp.md).
 

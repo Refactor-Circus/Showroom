@@ -3,23 +3,23 @@
 The same operations over MCP as over HTTP. Both surfaces call one Action, so they cannot drift — an arch test fails if an Action has no MCP tool. The one declared exception is `ShowSettingsSummaryAction` (`GET /showroom/settings-summary`): it describes host configuration for an admin panel, which an agent has no use for.
 
 ```php
-// config/showroom.php — both transports ship disabled
+// config/showroom.php — web on by default, local only under APP_ENV=local
 'mcp' => [
     'web' => [
-        'enabled' => true,
+        'enabled' => filter_var(env('SHOWROOM_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'route' => 'mcp/showroom',
         'middleware' => ['api', 'auth:api'],
     ],
     'local' => [
-        'enabled' => true,
+        'enabled' => filter_var(env('SHOWROOM_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
         'handle' => 'showroom',
     ],
 ],
 ```
 
-**The web transport signs in through Passport's `auth:api` by default**, like the API; replace it in `showroom.mcp.web.middleware` to use another guard. The tools change the catalog every product depends on.
+**The web transport signs in through Passport's `auth:api` by default**, like the API; replace it in `showroom.mcp.web.middleware` to use another guard. The tools change the catalog every product depends on, so keep an authentication middleware there. The local server (`php artisan mcp:start showroom`) runs as no user; it is on only when `APP_ENV=local`.
 
-With `showroom.authorization` on, each tool acts as the authenticated user and checks the same policy ability as its HTTP endpoint; a denied call answers `Unauthorized.`.
+With `showroom.authorization.enabled` on (the default), each tool acts as the authenticated user and checks the same policy ability as its HTTP endpoint; a denied call answers `Unauthorized.`.
 
 Every tool declares an output schema. Tools answer with the same resource as the HTTP API, under `data`; deletes answer `{"deleted": true, "code": ...}`. Lists carry their page under `meta`: `meta.next_cursor` (pass it back as `cursor`), or `meta.current_page`, `meta.last_page` and `meta.total` for `list-products-tool`, which also returns `facets`. `list-showroom-history-tool` is offered only while Showroom audits (refactor-circus/keen installed and `showroom.audit.enabled` on).
 

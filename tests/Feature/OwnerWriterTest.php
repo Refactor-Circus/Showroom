@@ -156,7 +156,7 @@ function writerQueries(Closure $callback): array
  */
 function writerSignInWithoutAssign(): void
 {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, ReadOnlyFlagPolicy::class);
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));

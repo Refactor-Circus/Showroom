@@ -92,7 +92,7 @@ abstract class TestCase extends Orchestra
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing.foreign_key_constraints', true);
         // Surface tests cover behaviour; PolicyTest turns authorization on.
-        $app['config']->set('showroom.authorization', false);
+        $app['config']->set('showroom.authorization.enabled', false);
         $app['config']->set('cache.default', 'array');
         // Index syncs and value purges run inline, so tests see their effect.
         $app['config']->set('queue.default', 'sync');

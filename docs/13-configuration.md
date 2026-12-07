@@ -4,18 +4,19 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `authorization` | `true` | Require an authenticated user on the API and MCP, and check every call against `policies` |
-| `policies` | bundled policies | Model ⇒ policy class used by the Gate; every model has one, and associations, versions, completeness scores and searchable products follow their product's, external ids their product's or owner's. `FlagPolicy`'s `assign` ability decides who may change a product's or owner's flags; see [Flags](14-flags.md) |
-| `tables.*` | `showroom_*` | The table each record lives in, by key (`products`, `product_models`, `categories`, `external_ids`, `flags`, `flag_assignments`, ...). Set before migrating; keys left out keep their default |
-| `routes.enabled` | `true` | Register the HTTP API |
+| `routes.enabled` | `true` | Register the HTTP API (`SHOWROOM_ROUTES_ENABLED`) |
 | `routes.prefix` | `showroom` | API path prefix |
-| `routes.middleware` | `['api', 'auth:api']` | API middleware: Passport's `api` guard by default. Replace `auth:api` to use another guard (`['api', 'auth:sanctum']`) |
-| `mcp.web.enabled` | `false` | Serve MCP over HTTP |
+| `routes.middleware` | `['api', 'auth:api']` | API middleware: Passport's `api` guard by default. Replace `auth:api` to use another guard (`['api', 'auth:sanctum']`); always keep an authentication middleware |
+| `mcp.web.enabled` | `true` | Serve MCP over HTTP (`SHOWROOM_MCP_WEB_ENABLED`) |
 | `mcp.web.route` | `mcp/showroom` | MCP web route |
 | `mcp.web.middleware` | `['api', 'auth:api']` | MCP web middleware: Passport's `api` guard by default, like the API |
-| `mcp.local.enabled` | `false` | Register the local (stdio) MCP server |
+| `mcp.local.enabled` | `APP_ENV === 'local'` | Register the local (stdio) MCP server, `php artisan mcp:start showroom` (`SHOWROOM_MCP_LOCAL_ENABLED`). It runs as no user: keep it to local development |
 | `mcp.local.handle` | `showroom` | Local server handle |
-| `cortex.enabled` | `true` | Register with Cortex when it is installed |
+| `authorization.enabled` | `true` | Check every API and MCP call against `policies` and Showroom's permissions (`SHOWROOM_AUTHORIZATION_ENABLED`). Off, every signed-in caller may do everything; the route middleware still requires a sign-in. A v2.0 config's plain bool `authorization` is still read |
+| `policies` | bundled policies | Model ⇒ policy class used by the Gate; every model has one, and associations, versions, completeness scores and searchable products follow their product's, external ids their product's or owner's. `FlagPolicy`'s `assign` ability decides who may change a product's or owner's flags; see [Flags](14-flags.md) |
+| `tables.*` | `showroom_*` | The table each record lives in, by key (`products`, `product_models`, `categories`, `external_ids`, `flags`, `flag_assignments`, ...). Set before migrating; keys left out keep their default |
+| `audit.enabled` | `true` | With refactor-circus/keen installed, record Showroom's changes and offer its history (`SHOWROOM_AUDIT_ENABLED`); `false` keeps Showroom out of the audit log |
+| `cortex.enabled` | `true` | Register with Cortex when it is installed (`SHOWROOM_CORTEX_ENABLED`) |
 | `cortex.server` | `showroom` | Server name in Cortex |
 | `cortex.tools` | `null` | Tool names to offer Cortex, or `null` for all |
 | `stats.cache_seconds` | `60` | How long `GET /showroom/stats` keeps its completeness figures, which read every stored score; `0` reads them fresh on every call. Negative values count as `0` |
@@ -24,7 +25,6 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 | `products.identifier_pattern` | `/^[^\s\p{C}](?:[^\p{C}]{0,189}[^\s\p{C}])?$/uD` | The regular expression a new product's `identifier` must match, on top of unique and at most 191 characters. The default takes any SKU, spaces and `/` included, and refuses an empty one, leading or trailing whitespace and control characters. A stricter pattern fails non-matching products at `identifier`; one that doesn't compile throws |
 | `lookup.products` | `id` | The key products are found by in API URLs, MCP `product` arguments and the show, update, delete, transition, versions and revert actions: `id` (the ULID) or `slug`. `?by=` or a `by` tool argument overrides it for one call. Any other value throws at boot |
 | `lookup.owners` | `id` | The same for owners: `id` or `slug` |
-| `audit.enabled` | `true` | With refactor-circus/keen installed, record Showroom's changes and offer its history; `false` keeps Showroom out of the audit log |
 | `impex.enabled` | `true` | Register the Impex flows when refactor-circus/impex is installed |
 | `impex.chunk` | `500` | Records per chunk of an import or upsert run; each chunk is one `UpsertProductsAction` call |
 | `impex.allow_failures` | `1.0` | Share of import rows that may fail before the run fails |

@@ -49,7 +49,7 @@ it('refuses a missing q and an unknown type', function (array $arguments): void 
 ]);
 
 it('refuses a guest while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
     mcpTool(SearchCatalogTool::class, ['q' => 'oak'])->assertHasErrors(['Unauthorized.']);
 });

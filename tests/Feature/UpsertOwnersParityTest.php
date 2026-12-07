@@ -212,7 +212,7 @@ it('leaves the same rows and fires the same owner events as the single actions',
 ]);
 
 it('refuses the same flag changes as the single actions without assign', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, ReadOnlyFlagPolicy::class);
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
     $this->actingAs(catalogManager());
@@ -228,10 +228,10 @@ it('refuses the same flag changes as the single actions without assign', functio
     $oneByOne = ownersParityRows();
 
     // The starting owners carry flags: set up without the policy.
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     ownersParityForget();
     ownersParitySeed();
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
     $result = app(UpsertOwnersAction::class)->execute(UpsertOwnersData::from(['records' => $records]));
 

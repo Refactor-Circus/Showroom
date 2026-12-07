@@ -202,7 +202,7 @@ it('defaults to every type and 5 per type', function (): void {
 });
 
 it('skips the types the user may not list while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     seedCatalogSearch();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
@@ -215,7 +215,7 @@ it('skips the types the user may not list while authorization is on', function (
 });
 
 it('searches every type while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     seedCatalogSearch();
 
     // No one holds any ability, and the policies are not asked.

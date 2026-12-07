@@ -119,7 +119,7 @@ it('answers a refused delete or narrowing with a validation error', function ():
 });
 
 it('checks every flag request against FlagPolicy', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     FlagModel::factory()->create(['code' => 'restricted']);
 
     $this->asGuest()->getJson(route('showroom.flags.index'))->assertUnauthorized();

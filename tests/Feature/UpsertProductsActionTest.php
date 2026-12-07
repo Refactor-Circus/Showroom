@@ -140,7 +140,7 @@ function upsertFailures(UpsertProductsResult $result): array
  */
 function upsertSignInWithFlagPolicy(string $policy): void
 {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, $policy);
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));

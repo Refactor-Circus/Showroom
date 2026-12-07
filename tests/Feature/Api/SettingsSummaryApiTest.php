@@ -14,7 +14,7 @@ it('answers the settings summary', function (): void {
             'authorization' => false,
             'routes' => ['enabled' => true, 'prefix' => 'showroom', 'middleware' => ['api', 'auth:api']],
             'mcp' => [
-                'web' => ['enabled' => false, 'route' => 'mcp/showroom', 'middleware' => ['api', 'auth:api']],
+                'web' => ['enabled' => true, 'route' => 'mcp/showroom', 'middleware' => ['api', 'auth:api']],
                 'local' => ['enabled' => false, 'handle' => 'showroom'],
             ],
             'pagination' => ['per_page' => 40, 'max_per_page' => 100],
@@ -22,7 +22,7 @@ it('answers the settings summary', function (): void {
 });
 
 it('refuses a guest, and a user without showroom.settings.view, while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
     $this->asGuest()->getJson(route('showroom.settings-summary.show'))->assertUnauthorized();
@@ -40,7 +40,7 @@ it('refuses a guest, and a user without showroom.settings.view, while authorizat
 });
 
 it('answers anyone while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
 
     Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'viewAny' ? false : null);
 

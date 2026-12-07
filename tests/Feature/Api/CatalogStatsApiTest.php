@@ -43,7 +43,7 @@ it('answers the catalog figures', function (): void {
 });
 
 it('refuses a guest, and a user without showroom.products.view, while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
     $this->asGuest()->getJson(route('showroom.stats.show'))->assertUnauthorized();
@@ -56,7 +56,7 @@ it('refuses a guest, and a user without showroom.products.view, while authorizat
 });
 
 it('answers anyone while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     refuseListingProducts();
 
     $this->getJson(route('showroom.stats.show'))
