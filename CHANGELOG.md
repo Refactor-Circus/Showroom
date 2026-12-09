@@ -2,7 +2,7 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)
 
-## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - Unreleased
+## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, which rebuilt its front end on Nuxt 4 and moved its API to Laravel Passport. Showroom's Atrium module is rebuilt against the Atrium 2.1 SDK, and Showroom's JSON API and MCP web transport now sign in through Passport by default (user decision, 2026-12-04), as Atrium 2.1's page does.
 
