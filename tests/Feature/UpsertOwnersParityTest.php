@@ -25,7 +25,6 @@ use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * The batch writes owners through OwnerWriter itself, without the single
@@ -213,10 +212,10 @@ it('leaves the same rows and fires the same owner events as the single actions',
 ]);
 
 it('refuses the same flag changes as the single actions without assign', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, ReadOnlyFlagPolicy::class);
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
-    $this->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    $this->actingAs(catalogManager());
 
     $records = [
         ['code' => 'acme', 'flags' => []],
@@ -229,10 +228,10 @@ it('refuses the same flag changes as the single actions without assign', functio
     $oneByOne = ownersParityRows();
 
     // The starting owners carry flags: set up without the policy.
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     ownersParityForget();
     ownersParitySeed();
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
     $result = app(UpsertOwnersAction::class)->execute(UpsertOwnersData::from(['records' => $records]));
 

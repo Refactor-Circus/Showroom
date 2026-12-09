@@ -18,7 +18,7 @@ final class StartImportRequest extends Request
 {
     public function authorize(): bool
     {
-        return parent::authorize() && $this->allows('create', ProductModel::class);
+        return parent::authorize() && $this->allows('import', ProductModel::class);
     }
 
     public function rules(): array

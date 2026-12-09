@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Showroom;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use RefactorCircus\Keystone\Auth\Authorizer;
+use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 use RefactorCircus\Showroom\Domains\DomainServiceProvider;
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
+use RefactorCircus\Showroom\Support\Authorization\ShowroomAbilities;
 use RefactorCircus\Showroom\Support\RecordLookup;
 
 class ShowroomServiceProvider extends PackageServiceProvider
@@ -20,13 +25,26 @@ class ShowroomServiceProvider extends PackageServiceProvider
      * Describe Showroom to the shared refactor-circus/keystone runtime. Every base
      * class finds the package through it, and the helpers below read the
      * `showroom.*` config keys it names.
+     *
+     * The shared history route and tool need `showroom.history.view`, and
+     * `view` (or `viewAny`) on the record asked about, if any.
      */
     protected function definition(): Package
     {
-        return Package::make('showroom', 'RefactorCircus\\Showroom')
+        $package = Package::make('showroom', 'RefactorCircus\\Showroom')
             ->label('Showroom')
             ->server(ShowroomServer::class)
             ->authorization();
+
+        return $package->authorizeHistory(function (?Authenticatable $user, Model|string|null $subject) use ($package): bool {
+            $authorizer = Authorizer::for($package);
+
+            if (! $authorizer->allows($user, 'showroom.history.view')) {
+                return false;
+            }
+
+            return $subject === null || $authorizer->can($user, $subject instanceof Model ? 'view' : 'viewAny', $subject);
+        });
     }
 
     /**
@@ -58,6 +76,8 @@ class ShowroomServiceProvider extends PackageServiceProvider
 
         // Impex is optional too: imports, exports and feeds are its flows.
         $this->app->make(ImpexIntegration::class)->register();
+
+        ShowroomAbilities::define($this->app->make(Abilities::class));
 
         $this->registerPolicies();
 

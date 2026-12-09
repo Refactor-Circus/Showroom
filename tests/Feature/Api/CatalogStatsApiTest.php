@@ -42,21 +42,21 @@ it('answers the catalog figures', function (): void {
         ->assertJsonPath('data.recent_versions.1.subject', ['type' => 'product', 'id' => $id, 'key' => 'TEE']);
 });
 
-it('refuses a guest, and a user who may not list products, while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+it('refuses a guest, and a user without showroom.products.view, while authorization is on', function (): void {
+    config()->set('showroom.authorization.enabled', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    $this->getJson(route('showroom.stats.show'))->assertUnauthorized();
-
-    $this->actingAs($ann)->getJson(route('showroom.stats.show'))->assertOk();
-
-    refuseListingProducts();
+    $this->asGuest()->getJson(route('showroom.stats.show'))->assertUnauthorized();
 
     $this->actingAs($ann)->getJson(route('showroom.stats.show'))->assertForbidden();
+
+    grantShowroom($ann, 'showroom.products.view');
+
+    $this->actingAs($ann)->getJson(route('showroom.stats.show'))->assertOk();
 });
 
 it('answers anyone while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     refuseListingProducts();
 
     $this->getJson(route('showroom.stats.show'))

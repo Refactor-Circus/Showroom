@@ -15,7 +15,7 @@ final class StartExportMcpRequest extends Request
 {
     protected function authorize(): bool
     {
-        return parent::authorize() && $this->allows('viewAny', ProductModel::class);
+        return parent::authorize() && $this->allows('export', ProductModel::class);
     }
 
     protected function rules(): array

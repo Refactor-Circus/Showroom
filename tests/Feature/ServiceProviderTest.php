@@ -29,7 +29,7 @@ it('resolves the Showroom singleton', function (): void {
 
 it('merges the package config', function (): void {
     expect(config('showroom.routes.prefix'))->toBe('showroom')
-        ->and(config('showroom.mcp.web.enabled'))->toBeFalse()
+        ->and(config('showroom.mcp.web.enabled'))->toBeTrue()
         ->and(config('showroom.pagination.per_page'))->toBe(25);
 });
 

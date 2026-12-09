@@ -29,7 +29,7 @@ it('answers the same figures as the API, as structured content', function (): vo
 });
 
 it('refuses a guest while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
     mcpTool(ShowCatalogStatsTool::class)->assertHasErrors(['Unauthorized.']);
 });

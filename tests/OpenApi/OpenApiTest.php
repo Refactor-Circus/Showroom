@@ -192,12 +192,12 @@ it('equals a fresh export from the workbench configuration', function (): void {
     }
 });
 
-it('is the Showroom 2.0.0 document served from a relative /showroom', function (): void {
+it('is the Showroom 2.1.0 document served from a relative /showroom', function (): void {
     $document = showroomOpenApiDocument();
 
     expect($document['openapi'])->toStartWith('3.1.')
         ->and($document['info']['title'])->toBe('Showroom')
-        ->and($document['info']['version'])->toBe('2.0.0')
+        ->and($document['info']['version'])->toBe('2.1.0')
         ->and($document['servers'])->toBe([['url' => '/showroom']]);
 });
 
@@ -272,7 +272,7 @@ it('describes the client package', function (): void {
     $package = json_decode((string) file_get_contents(showroomPackagePath('client/package.json')), true, flags: JSON_THROW_ON_ERROR);
 
     expect($package['name'])->toBe('@refactor-circus/showroom-client')
-        ->and($package['version'])->toBe('2.0.0')
+        ->and($package['version'])->toBe('2.1.0')
         ->and($package['dependencies'])->toHaveKey('openapi-fetch')
         ->and($package['devDependencies'])->toHaveKeys(['openapi-typescript', 'typescript'])
         ->and($package['main'])->toBe('./dist/index.js')

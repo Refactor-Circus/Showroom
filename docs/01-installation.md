@@ -24,8 +24,8 @@ Run a queue worker: completeness scores and the search index are refreshed by qu
 
 ## Securing the surfaces
 
-- **HTTP API:** add authentication middleware to `showroom.routes.middleware` (for example `['api', 'auth:sanctum']`). With `showroom.authorization` on — the default — every call also needs an authenticated user and passes the policies in `showroom.policies`.
-- **MCP:** both transports ship disabled. Add auth middleware to `showroom.mcp.web.middleware` before enabling the web transport.
+- **HTTP API:** on by default behind `['api', 'auth:api']` (Passport). To use another guard, replace `auth:api` in `showroom.routes.middleware` (for example `['api', 'auth:sanctum']`); always keep an authentication middleware. With `showroom.authorization.enabled` on — the default — every call also passes the policies in `showroom.policies`; off, every signed-in caller may do everything.
+- **MCP:** the web transport is on by default behind the same `['api', 'auth:api']` (`showroom.mcp.web.middleware`); keep an authentication middleware there. The local server (`php artisan mcp:start showroom`) is on only when `APP_ENV=local`.
 
 ## Tables
 

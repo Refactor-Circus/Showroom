@@ -9,11 +9,11 @@ use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use Workbench\App\Models\User;
 
 /**
- * Let every user list only products.
+ * Let the user list only products.
  */
-function allowListingOnlyProducts(): void
+function allowListingOnlyProducts(User $user): void
 {
-    Gate::before(fn (mixed $user, string $ability, array $arguments): ?bool => $ability === 'viewAny' && ($arguments[0] ?? null) !== ProductModel::class ? false : null);
+    grantShowroom($user, 'showroom.products.view');
 }
 
 /**
@@ -72,13 +72,13 @@ it('refuses a missing q, an unknown type and a limit out of range', function (ar
 ]);
 
 it('refuses a guest while authorization is on', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 
-    $this->getJson(route('showroom.search.index', ['q' => 'oak']))->assertUnauthorized();
+    $this->asGuest()->getJson(route('showroom.search.index', ['q' => 'oak']))->assertUnauthorized();
 });
 
 it('refuses a user who may list none of the requested types', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
     Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'viewAny' ? false : null);
@@ -87,22 +87,22 @@ it('refuses a user who may list none of the requested types', function (): void 
 });
 
 it('refuses a type the user may not list', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     seedSearchApiCatalog();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    allowListingOnlyProducts();
+    allowListingOnlyProducts($ann);
 
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak', 'type' => 'categories']))->assertForbidden();
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak', 'type' => 'products']))->assertOk()->assertJsonCount(1, 'data');
 });
 
 it('answers a user allowed only products with product hits alone', function (): void {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     seedSearchApiCatalog();
     $ann = User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']);
 
-    allowListingOnlyProducts();
+    allowListingOnlyProducts($ann);
 
     $this->actingAs($ann)->getJson(route('showroom.search.index', ['q' => 'oak']))
         ->assertOk()
@@ -111,7 +111,7 @@ it('answers a user allowed only products with product hits alone', function (): 
 });
 
 it('searches every type for anyone while authorization is off', function (): void {
-    config()->set('showroom.authorization', false);
+    config()->set('showroom.authorization.enabled', false);
     seedSearchApiCatalog();
 
     Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'viewAny' ? false : null);

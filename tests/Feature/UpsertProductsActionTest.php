@@ -40,7 +40,6 @@ use RefactorCircus\Showroom\ShowroomServiceProvider;
 use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
-use Workbench\App\Models\User;
 
 /*
  * UpsertProductsAction loads a batch of product records in API shape: it
@@ -141,12 +140,12 @@ function upsertFailures(UpsertProductsResult $result): array
  */
 function upsertSignInWithFlagPolicy(string $policy): void
 {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, $policy);
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
 
-    test()->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    test()->actingAs(catalogManager());
 }
 
 function upsertCaseInsensitiveColumn(string $table, string $column): void

@@ -22,7 +22,7 @@ beforeEach(function (): void {
     FlagModel::factory()->create(['code' => 'restricted']);
 
     // Authorization on, and no one signed in: a queued job.
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
 });
 
 /**

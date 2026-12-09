@@ -211,12 +211,12 @@ function ownersUpsertWritesDuring(Closure $callback): array
  */
 function ownersUpsertSignInWithFlagPolicy(string $policy): void
 {
-    config()->set('showroom.authorization', true);
+    config()->set('showroom.authorization.enabled', true);
     config()->set('showroom.policies.'.FlagModel::class, $policy);
 
     (fn () => $this->registerPolicies())->call(app()->getProvider(ShowroomServiceProvider::class));
 
-    test()->actingAs(User::forceCreate(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x']));
+    test()->actingAs(catalogManager());
 }
 
 /**
@@ -775,7 +775,7 @@ describe('the assign ability', function (): void {
     });
 
     it('writes a batch\'s flags inside Flags::trusted() with authorization on and no user signed in', function (): void {
-        config()->set('showroom.authorization', true);
+        config()->set('showroom.authorization.enabled', true);
 
         $records = [ownersUpsertRecord('acme'), ownersUpsertRecord('globex', ['flags' => ['pricing_only', 'restricted']])];
 

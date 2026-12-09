@@ -36,7 +36,7 @@ return [
     'openapi_version' => OpenApiVersion::V3_1,
 
     'info' => [
-        'version' => '2.0.0',
+        'version' => '2.1.0',
         'description' => 'Showroom\'s JSON API: the product catalog, its workflow, and the stats, search and settings summary an admin front end reads.',
     ],
 

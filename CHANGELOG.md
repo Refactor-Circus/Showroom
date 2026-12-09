@@ -1,5 +1,41 @@
 # Release Notes
 
+## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)
+
+## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - 2026-12-09
+
+Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, which rebuilt its front end on Nuxt 4 and moved its API to Laravel Passport. Showroom's Atrium module is rebuilt against the Atrium 2.1 SDK, and Showroom's JSON API and MCP web transport now sign in through Passport by default (user decision, 2026-12-04), as Atrium 2.1's page does.
+
+### Breaking
+
+- **The Atrium module needs Atrium 2.1.** `dist/atrium/` is built against the Atrium 2.1 SDK, so its `build.json` records shared API `2.0`. Atrium 2.1 loads it; Atrium 2.0 refuses a module built for shared API `2.x` (and Atrium 2.1 refuses the v2.0.0 module, built for `1.0`). The module's code is unchanged.
+- **The API routes need Passport's `auth:api`.** `showroom.routes.middleware` changes from `['api']` to `['api', 'auth:api']`, and `showroom.mcp.web.middleware` from `[]` to `['api', 'auth:api']`. A guest now gets `401` from every API route, even with `showroom.authorization` off. A published config keeps its old value, and with it the old behaviour.
+- **The HTTP API and the web MCP server are on by default, and the shared config sections follow one pattern across the suite** (user decision, 2026-12-07). `config/showroom.php` now opens with `routes`, `mcp`, `authorization`, `policies`, `audit` and `cortex`, in that order, each switch read from an env var (`SHOWROOM_ROUTES_ENABLED`, `SHOWROOM_MCP_WEB_ENABLED`, `SHOWROOM_MCP_LOCAL_ENABLED`, `SHOWROOM_AUTHORIZATION_ENABLED`, `SHOWROOM_AUDIT_ENABLED`, `SHOWROOM_CORTEX_ENABLED`). `mcp.web.enabled` changes from `false` to `true`, and `mcp.local.enabled` from `false` to on when `APP_ENV=local`. Both stay behind `auth:api`.
+- **`showroom.authorization` is now `showroom.authorization.enabled`.** A published v2.0 config's plain bool `authorization` is still read. Every switch is read as a boolean (`"false"`, `"0"` and `"off"` are off) with a hard default when absent: routes, web MCP and authorization on, local MCP off. The settings summary reports them the same way.
+- **Showroom requires `laravel/passport` (`^13.12`).** Composer installs it with Showroom.
+- **The bundled policies check permissions instead of letting every signed-in user in** (user decision, 2026-12-04). Each asks a named ability, `showroom.{resource}.{action}`, through Keystone's `Permissions`: `view` for `viewAny` and `view`, then `create`, `update` and `delete`, for products, product models, families, family variants, attributes, attribute groups, attribute options, association types, categories, channels, locales, owners, owner types, flags and assets. Flag assignment asks `showroom.flags.assign`; approving and rejecting a product `showroom.products.review`, publishing and unpublishing `showroom.products.publish`; imports and exports `showroom.products.import` and `showroom.products.export` (they asked `create` and `viewAny` on products); the settings summary `showroom.settings.view` (it asked `viewAny` on products); the history route and tool `showroom.history.view`. Associations, versions, completeness scores and external ids still follow the record they belong to. With `showroom.authorization` on, a signed-in user without the ability now gets `403`. Policies an app swapped in through `showroom.policies` are unchanged.
+
+### Upgrading to v2.1.0
+
+1. Upgrade Atrium to 2.1 if you use it (`composer require refactor-circus/atrium:^2.1`); follow its upgrade notes. Then `composer require refactor-circus/showroom:^2.1` (with the suite's other packages at `^2.1`) and `php artisan optimize:clear`.
+2. Install Passport: `php artisan passport:install`, give the `api` guard the `passport` driver in `config/auth.php` (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model. Atrium 2.1's page runs `CreateFreshApiToken`, so the module calls Showroom's API with Passport's `laravel_token` cookie; scripts and other origins send a Passport access token. See the README's "Authentication".
+3. If you published `config/showroom.php`, set `routes.middleware` to `['api', 'auth:api']` (and `mcp.web.middleware` if you serve MCP over HTTP), or keep another guard there on purpose (`['api', 'auth:sanctum']`).
+4. Tests that call the API signed in with `actingAs($user)` on the session guard no longer reach it: sign in to the `api` guard (`actingAs($user, 'api')` or `Passport::actingAs($user)`).
+5. Grant Showroom's permissions (the README's "Permissions" lists them). With refactor-circus/guardian, run `php artisan guardian:sync-permissions`, then grant the new `showroom.*` abilities to your existing roles; roles Guardian creates from now on get the defaults (`admin` every ability, `member` the catalog `view` abilities). Without a role store, define them on your app's Gate (`Gate::define('showroom.products.view', ...)`, or a `Gate::before()` that grants the `showroom.*` abilities to the right users), or every signed-in user is refused. In tests, grant them with Keystone's `FakePermissions::install()->grant($user, 'showroom.products.view')`.
+
+6. If you published `config/showroom.php`, republish it (`php artisan vendor:publish --tag=showroom-config --force`) or edit it: move `'authorization' => true` to `'authorization' => ['enabled' => true]`, and set `mcp.web.enabled` (and `mcp.local.enabled`) as you want them; a published `false` keeps the web MCP server off. Without a published config, the web MCP server is now served at `mcp/showroom` behind `auth:api`; set `SHOWROOM_MCP_WEB_ENABLED=false` to keep it off.
+
+### Added
+
+- `ShowroomAbilities` declares every Showroom ability, with a description and its default roles, in Keystone's `Abilities` registry from `ShowroomServiceProvider::boot()`, so a role store can list, seed and grant them.
+- `ProductPolicy` gains `transition`, `import` and `export`.
+
+### Changed
+
+- `openapi.json` and the TypeScript client (`@refactor-circus/showroom-client` 2.1.0, `pnpm add "github:Refactor-Circus/Showroom#v2.1.0&path:client"`) are regenerated: every API operation now documents its `401` answer, and the document's version is `2.1.0`.
+- The suite's packages are required at `^2.1` (`refactor-circus/keystone`, and `refactor-circus/cortex`, `refactor-circus/impex` and `refactor-circus/keen` in development); `dev-main` aliases `2.1.x-dev`.
+- The workbench signs in through Passport too: the `api` guard on the `passport` driver, keys made on first boot, and the workbench user signed in to the API.
+
 ## [v2.0.0](https://github.com/Refactor-Circus/Showroom/compare/v0.1.0...v2.0.0) - 2026-11-28
 
 Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and its Blade screens are gone; Atrium v2 is the admin panel, loading Showroom's own Atrium front-end module, which calls the API through the typed client.

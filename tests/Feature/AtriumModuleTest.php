@@ -131,10 +131,10 @@ it('ships the manifest its sources declare', function (): void {
         ->toBe(json_decode((string) file_get_contents(showroomPackageRoot().'/atrium/src/integration.json'), true, 512, JSON_THROW_ON_ERROR));
 });
 
-it('was built for the showroom key and shared API 1.0', function (): void {
+it('was built for the showroom key and shared API 2.0', function (): void {
     expect(showroomAtriumBuild())
         ->key->toBe('showroom')
-        ->shared_api->toBe('1.0');
+        ->shared_api->toBe('2.0');
 });
 
 it('was built from the module sources as they are now', function (): void {

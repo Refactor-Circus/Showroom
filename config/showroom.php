@@ -48,17 +48,91 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Authorization
+    | HTTP API Routes
     |--------------------------------------------------------------------------
     |
-    | With authorization on, the JSON API and the MCP tools require an
-    | authenticated user and check every call against the policies below.
-    | Turn it off only for a trusted operator surface, where the route
-    | middleware is the only check.
+    | Showroom's JSON API: every operation on the catalog, over HTTP. A front
+    | end built on the API, such as an admin UI, calls them.
+    |
+    | enabled:    On by default (SHOWROOM_ROUTES_ENABLED). Set it to false to
+    |             register no route at all.
+    | prefix:     The URL prefix every route sits under.
+    | middleware: The middleware every route runs behind. By default
+    |             ['api', 'auth:api']: callers sign in through Laravel
+    |             Passport (run `php artisan passport:install`, give the
+    |             `api` guard the `passport` driver in config/auth.php and
+    |             add HasApiTokens to your user model). A page that runs
+    |             Passport's CreateFreshApiToken signs its browser calls in
+    |             with the `laravel_token` cookie; other callers send a
+    |             Passport access token. To keep another guard, replace it,
+    |             e.g. ['api', 'auth:sanctum']. Always keep an authentication
+    |             middleware: these routes change the catalog every product
+    |             depends on, and what a signed-in caller may then do is
+    |             decided by the policies and the showroom.* permissions (see
+    |             Authorization below).
     |
     */
 
-    'authorization' => true,
+    'routes' => [
+        'enabled' => filter_var(env('SHOWROOM_ROUTES_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'prefix' => 'showroom',
+        'middleware' => ['api', 'auth:api'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | MCP Server
+    |--------------------------------------------------------------------------
+    |
+    | The same operations as the JSON API, as MCP tools for agents, served
+    | over HTTP, locally over stdio, or both. Both surfaces call one Action,
+    | so they cannot drift.
+    |
+    | web.enabled:     On by default (SHOWROOM_MCP_WEB_ENABLED): the server
+    |                  answers at web.route.
+    | web.middleware:  ['api', 'auth:api'] by default, Passport's guard, as for
+    |                  the JSON API. Replace it to keep another guard, e.g.
+    |                  ['api', 'auth:sanctum']. Always keep an authentication
+    |                  middleware.
+    | local.enabled:   On only when APP_ENV is `local`
+    |                  (SHOWROOM_MCP_LOCAL_ENABLED): run it with
+    |                  `php artisan mcp:start showroom`. It runs as no user,
+    |                  so keep it to local development.
+    |
+    */
+
+    'mcp' => [
+        'web' => [
+            'enabled' => filter_var(env('SHOWROOM_MCP_WEB_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+            'route' => 'mcp/showroom',
+            'middleware' => ['api', 'auth:api'],
+        ],
+        'local' => [
+            'enabled' => filter_var(env('SHOWROOM_MCP_LOCAL_ENABLED', env('APP_ENV') === 'local'), FILTER_VALIDATE_BOOLEAN),
+            'handle' => 'showroom',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authorization
+    |--------------------------------------------------------------------------
+    |
+    | Whether the JSON API, the MCP tools and the UI built on them check
+    | Showroom's policies and permissions (showroom.{resource}.{action},
+    | such as showroom.products.view).
+    |
+    | enabled: On by default (SHOWROOM_AUTHORIZATION_ENABLED). Every call
+    |          acts as the signed-in user and is checked against the
+    |          policies below. Off, every signed-in caller may do everything
+    |          to every record; the route middleware still requires a
+    |          sign-in. Turn it off only for trusted server-to-server use.
+    |
+    */
+
+    'authorization' => [
+        'enabled' => filter_var(env('SHOWROOM_AUTHORIZATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -66,9 +140,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | The policy the Gate uses for each Showroom model. The bundled policies
-    | let any authenticated user manage the catalog; point a model at a class
-    | of your own (extending the bundled one, or not) to restrict who may read
-    | or change it.
+    | ask Showroom's named abilities, `showroom.{resource}.{action}` (such as
+    | `showroom.products.view` or `showroom.products.update`), of the role
+    | store (refactor-circus/guardian) or, without one, the app's Gate, where
+    | an ability nobody defines is denied. Point a model at a class of your
+    | own (extending the bundled one, or not) to decide differently.
     |
     | Records that belong to another follow its policy: an association its
     | source product or product model, a version and a completeness score
@@ -77,8 +153,8 @@ return [
     | indexes the product policy. Every model has an entry; remove one to
     | leave that model without a policy.
     |
-    | FlagPolicy also has an `assign` ability: who may change which flags a
-    | product or owner carries. It is checked on top of `update` on the
+    | FlagPolicy also has an `assign` ability (`showroom.flags.assign`): who
+    | may change which flags a product or owner carries. It is checked on top of `update` on the
     | record, and only when its flags change. Flags such as `restricted`
     | carry down whole owner trees, so restrict `assign` to the people who
     | set commercial terms.
@@ -106,6 +182,50 @@ return [
         VersionModel::class => VersionPolicy::class,
         CompletenessModel::class => CompletenessPolicy::class,
         SearchableProductModel::class => SearchableProductPolicy::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Audit
+    |--------------------------------------------------------------------------
+    |
+    | Showroom keeps no audit log of its own. With refactor-circus/keen
+    | installed, Keen records every change Showroom makes, and Showroom serves
+    | the history through its `GET /showroom/history` route and its history
+    | MCP tool. Without Keen neither exists.
+    |
+    | enabled: On by default (SHOWROOM_AUDIT_ENABLED). Set it to false to
+    |          keep Showroom out of the audit log even while Keen is
+    |          installed: Keen records nothing of Showroom's, and Showroom
+    |          offers no history.
+    |
+    */
+
+    'audit' => [
+        'enabled' => filter_var(env('SHOWROOM_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cortex
+    |--------------------------------------------------------------------------
+    |
+    | When refactor-circus/cortex is installed, the MCP server is registered
+    | with it, so its instructions can be overridden, and the tools join its
+    | registry, so Cortex agents can manage the catalog.
+    |
+    | enabled: On by default (SHOWROOM_CORTEX_ENABLED); it does nothing
+    |          without Cortex installed.
+    | tools:   null offers every tool; a list of tool names, such as
+    |          ['list-attributes-tool', 'show-attribute-tool'], offers only
+    |          those.
+    |
+    */
+
+    'cortex' => [
+        'enabled' => filter_var(env('SHOWROOM_CORTEX_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'server' => 'showroom',
+        'tools' => null,
     ],
 
     /*
@@ -149,65 +269,6 @@ return [
         'associations' => 'showroom_associations',
         'product_completeness' => 'showroom_product_completeness',
         'versions' => 'showroom_versions',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | HTTP API Routes
-    |--------------------------------------------------------------------------
-    |
-    | The prefix and middleware applied to the Showroom API routes. Add
-    | authentication middleware before exposing these in production — they
-    | change the catalog every product depends on.
-    |
-    */
-
-    'routes' => [
-        'enabled' => true,
-        'prefix' => 'showroom',
-        'middleware' => ['api'],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | MCP Server
-    |--------------------------------------------------------------------------
-    |
-    | Showroom exposes the same operations over MCP as over HTTP: both
-    | surfaces call one Action, so they cannot drift. Both transports ship
-    | disabled. When enabling the web transport, add auth middleware.
-    |
-    */
-
-    'mcp' => [
-        'web' => [
-            'enabled' => false,
-            'route' => 'mcp/showroom',
-            'middleware' => [],
-        ],
-        'local' => [
-            'enabled' => false,
-            'handle' => 'showroom',
-        ],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Cortex
-    |--------------------------------------------------------------------------
-    |
-    | When refactor-circus/cortex is installed, the MCP server is registered with it, so
-    | its instructions can be overridden, and the tools join its registry,
-    | so Cortex agents can manage the catalog. Set `tools` to a list of tool
-    | names, such as ['list-attributes-tool', 'show-attribute-tool'], to
-    | offer only some of them.
-    |
-    */
-
-    'cortex' => [
-        'enabled' => true,
-        'server' => 'showroom',
-        'tools' => null,
     ],
 
     /*
@@ -284,26 +345,6 @@ return [
     'lookup' => [
         'products' => 'id',
         'owners' => 'id',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Audit
-    |--------------------------------------------------------------------------
-    |
-    | Showroom keeps no audit log of its own. With refactor-circus/keen
-    | installed, Keen records every change Showroom makes, and Showroom serves
-    | the history through its `GET /showroom/history` route and its history
-    | MCP tool. Without Keen none of that exists.
-    |
-    | enabled: Set to false to keep Showroom out of the audit log even while
-    |          Keen is installed: Keen records nothing of Showroom's, and
-    |          Showroom offers no history.
-    |
-    */
-
-    'audit' => [
-        'enabled' => true,
     ],
 
     /*
