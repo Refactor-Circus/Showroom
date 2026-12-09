@@ -28,3 +28,9 @@
 - Rationale: the most conservative reading of D-001. One switch, no silent re-enabling of transfers a host had turned off, and the same status code for clients.
 - Date: 2026-12-09
 - Raised by: spec update after D-001 (assistant's choice; the user can overrule it before approving)
+
+## D-005: Confirm D-004 (rename `showroom.impex.enabled` to `showroom.transfers.enabled`)?
+- Choice: Rename, keep the old key: `transfers.enabled` matches Roster, and a published config with `impex.enabled` false still turns transfers off; `ImpexMissingException` becomes `TransfersDisabledException` (501).
+- Rationale: user confirmed the recommended option at spec approval.
+- Date: 2026-12-09
+- Raised by: spec review (cross-package consistency)
