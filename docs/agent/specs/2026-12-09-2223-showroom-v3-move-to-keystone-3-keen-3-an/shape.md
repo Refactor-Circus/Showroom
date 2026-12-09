@@ -15,15 +15,17 @@ Move Showroom to the v3 suite, following the "steps for packages" in Keystone's,
 - Regenerate `openapi.json`, `client/` and `dist/atrium/` if the `/history` operation changes.
 - Docs: README, docs/, the Boost skill, CLAUDE.md/AGENTS.md, CHANGELOG, and a new UPGRADE.md.
 
-Not in scope: Impex's own v3 migration, and Showroom's `ImpexIntegration` beyond the constraint bump and imports.
+- Impex required (D-001): `^3.0` in `require`; the optional-Impex guard goes; `showroom.transfers.enabled` switches transfers off.
+
+Not in scope: Impex's own v3 migration.
 
 ## Decisions
 
 - **Keen in `require`** (from the brief, step 3): Showroom registers audit hooks, emits `UnauditedActionEvent` events and keeps its own history rule, so it uses Keen's API.
 - **Cortex in `require-dev` only** (Cortex UPGRADE, "Suite packages"): Showroom calls nothing in Cortex. `suggest` drops it.
-- **Impex stays optional** (`require-dev` and `suggest`, still behind `ImpexIntegration::active()`): this migration does not change how Showroom integrates with Impex. Whether to move it into `require` is an open question for the user.
-- **Keen in the test cases**: the base `TestCase` keeps Keen's provider out, so the Feature suites and their query-count performance tests do not record audit entries. It binds Keen's `NullAuditTrail` instead, so `Keen::audits('showroom')` is false there, as "Keen absent" was in 2.x. Tests of the history route and tool need Keen's provider, so they move to the `Keen` suite (`KeenTestCase`). `CortexTestCase` loads Keen's provider and migrations, because Cortex 3 requires Keen and writes entries.
-- **Same history rule**: the rule needs `showroom.history.view`, plus `view` on a model or `viewAny` on a class subject. It is registered with Keen from `boot()` and reads the package through `$this->package()`.
+- **Impex required** (user, D-001): it was shaped as optional; the user chose to require it, with a `showroom.transfers.enabled` switch (D-004).
+- **Keen in the test cases** (user, D-002): the base `TestCase` loads Keen; query-count and performance files switch auditing off; history tests stay in the main suite. (Shaped first as a `NullAuditTrail` binding, which the user rejected.)
+- **Same history rule** (D-003): the rule needs `showroom.history.view`, plus `view` on a model or `viewAny` on a class subject. It is registered with Keen from `boot()` and reads the package through `$this->package()`.
 - **The config keeps its `audit` and `cortex` sections**: Keen and Cortex read them. Only their banners are reworded.
 
 ## Context

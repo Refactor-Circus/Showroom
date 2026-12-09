@@ -29,3 +29,7 @@ The spec was critiqued through three lenses in turn: scope, risk and testability
 - Criterion 9: one test with a list and one with a single string.
 - Criteria 11 and 12: named the DocsTest assertions.
 - The calls to removed `Package` methods cannot be grepped reliably, so criterion 2 leaves them to PHPStan.
+
+## After the user's decisions (D-001 to D-004)
+
+The `NullAuditTrail` test design (Risk, first bullet) and the Impex open question are superseded: D-002 loads Keen in every test case, and D-001 requires Impex. See decisions.md and the spec.md Addendum.
