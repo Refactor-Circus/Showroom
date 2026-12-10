@@ -46,3 +46,15 @@
 - Rationale: user asked for the root fix (Impex D-003): the history tool is still served, by Keen through McpHooks; only the declared list shrinks.
 - Date: 2026-12-09
 - Raised by: build (Impex, applied suite-wide)
+
+## D-008: Showroom's channel and transfer tools share names with Impex's and Roster's; Cortex kept the first and skipped Showroom's. How is it resolved?
+- Choice: Cortex namespaces every pulled package tool as `{key}__{tool}` (Cortex D-014, PR Refactor-Circus/Cortex#24). Showroom keeps its tool names. CortexTest expects Showroom's tools in Cortex's ToolRegistry as `showroom__{tool}`, tagged showroom, none skipped.
+- Rationale: user chose the root fix in Cortex over renaming tools in packages.
+- Date: 2026-12-09
+- Raised by: build (rework round 1)
+
+## D-009: openapi.json lost every list endpoint's item type under symlinked sibling installs.
+- Choice: The job worktree installs the v3 siblings as copies (`symlink: false`), as CI does; the document is regenerated from that. No workbench change.
+- Rationale: user's root fix (same as Roster, Impex).
+- Date: 2026-12-09
+- Raised by: assistant (cross-package check: 17 degraded list types)
