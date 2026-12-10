@@ -41,9 +41,9 @@ it('offers every declared Showroom tool to Cortex agents under its own name, tag
         ->and(array_diff($names, $tools->names()))->toBe([])
         ->and($tools->get('list-attributes-tool'))->toBeInstanceOf(AgentTool::class);
 
-    foreach ($names as $name) {
-        expect($tools->tagsFor($name))->toContain('showroom');
-    }
+    $untagged = array_values(array_filter($names, fn (string $name): bool => ! in_array('showroom', $tools->tagsFor($name), true)));
+
+    expect($untagged)->toBe([]);
 });
 
 it('offers Keen\'s history tool for Showroom while Showroom audits', function (): void {

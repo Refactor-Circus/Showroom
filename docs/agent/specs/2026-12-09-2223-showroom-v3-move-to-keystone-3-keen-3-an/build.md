@@ -184,3 +184,23 @@ None.
 ### Still open
 
 - `atrium/test/assets/support.ts` is still modified and not committed. It is outside every group's file list. Whoever owns it should commit or revert it, then re-run the Atrium module's `pnpm typecheck` (criterion 16).
+
+## Rework round 1
+
+This round fixes the gate's Pest failures (round-1/gate.md).
+
+### Fixes
+
+- **Local MCP server on, and `mcp.local.enabled` true** (`SuiteConfigTest`, `SettingsSummaryApiTest`, `ShowSettingsSummaryActionTest`). These had one root cause, and it was not in the code. Building the workbench had written a `.env` with `APP_ENV=local` into Testbench's skeleton (`vendor/orchestra/testbench-core/laravel/.env`). Testbench loads that file, so `env('APP_ENV') === 'local'` turned local MCP on in every test. `phpunit.xml.dist` (**outside the findings' files**) now sets `APP_ENV=testing`, as a Laravel app's `phpunit.xml` does. Dotenv does not override a variable that is already set, so the suite runs as `testing` even with that `.env` in place. I left the `.env` where it was, so the fix was tested with it present.
+- **`OutputSchemaTest` count** (D-007). The fixed count of 85 is gone. The test now checks the real property: every declared tool answers with structured content (`count(ShowroomServer::TOOLS)`). Keen's history tool is not declared, so it is not counted.
+- **`CortexTest` "tagged showroom"**: not fixed. It needs a decision (see below). The assertion now collects the untagged tool names and compares that list with `[]`, so a failure names the tools.
+
+### Open decision: Showroom's channel tools clash with Impex's in Cortex
+
+Impex is now always loaded (D-001), and Cortex 3 picks up every suite package by itself. Impex's server also declares `list-channels-tool`, `show-channel-tool`, `create-channel-tool`, `update-channel-tool` and `delete-channel-tool`. Cortex keeps the first registration of a tool name and skips any later one, logging it and listing it in `Cortex::packages()->skipped()` (Cortex README). Impex's provider registers before Showroom's, both in the tests and in a host (Composer discovery order), so Cortex agents get Impex's channel tools under those names, and Showroom's five are not offered. Each package's own MCP server is not affected. Fixing this means choosing between renaming tools (a public API change), changing Impex, or limiting it with config. That choice is returned to the user.
+
+### Tests
+
+- `composer test:unit`: 1154 tests, 1153 passed, 1 failed: `CortexTest` "offers every declared Showroom tool … tagged showroom" (line 46). The untagged tools are the five channel tools listed above.
+- `composer analyse`: PHPStan, 0 errors.
+- `composer lint:check`: Pint passed.
