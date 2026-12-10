@@ -1,6 +1,6 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v3.0.1...HEAD)
 
 To be released as v3.0.0, with Keystone 3.0, Keen 3.0, Impex 3.0 and Cortex 3.0.
 
@@ -27,6 +27,16 @@ Showroom moves to the suite's 3.0 split: Keystone keeps only generic helpers, Ke
 - The server instructions say "Unless transfers are switched off" where they said "With Impex installed".
 - `atrium/types/impex-schema.d.ts` is refreshed from Impex 3's client.
 
+## [v3.0.1](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...v3.0.1) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, which rebuilt its front end on Nuxt 4 and moved its API to Laravel Passport. Showroom's Atrium module is rebuilt against the Atrium 2.1 SDK, and Showroom's JSON API and MCP web transport now sign in through Passport by default (user decision, 2026-12-04), as Atrium 2.1's page does.
@@ -43,12 +53,17 @@ Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, whic
 ### Upgrading to v2.1.0
 
 1. Upgrade Atrium to 2.1 if you use it (`composer require refactor-circus/atrium:^2.1`); follow its upgrade notes. Then `composer require refactor-circus/showroom:^2.1` (with the suite's other packages at `^2.1`) and `php artisan optimize:clear`.
+   
 2. Install Passport: `php artisan passport:install`, give the `api` guard the `passport` driver in `config/auth.php` (`'api' => ['driver' => 'passport', 'provider' => 'users']`) and add `HasApiTokens` (and the `OAuthenticatable` contract) to your user model. Atrium 2.1's page runs `CreateFreshApiToken`, so the module calls Showroom's API with Passport's `laravel_token` cookie; scripts and other origins send a Passport access token. See the README's "Authentication".
+   
 3. If you published `config/showroom.php`, set `routes.middleware` to `['api', 'auth:api']` (and `mcp.web.middleware` if you serve MCP over HTTP), or keep another guard there on purpose (`['api', 'auth:sanctum']`).
+   
 4. Tests that call the API signed in with `actingAs($user)` on the session guard no longer reach it: sign in to the `api` guard (`actingAs($user, 'api')` or `Passport::actingAs($user)`).
+   
 5. Grant Showroom's permissions (the README's "Permissions" lists them). With refactor-circus/guardian, run `php artisan guardian:sync-permissions`, then grant the new `showroom.*` abilities to your existing roles; roles Guardian creates from now on get the defaults (`admin` every ability, `member` the catalog `view` abilities). Without a role store, define them on your app's Gate (`Gate::define('showroom.products.view', ...)`, or a `Gate::before()` that grants the `showroom.*` abilities to the right users), or every signed-in user is refused. In tests, grant them with Keystone's `FakePermissions::install()->grant($user, 'showroom.products.view')`.
-
+   
 6. If you published `config/showroom.php`, republish it (`php artisan vendor:publish --tag=showroom-config --force`) or edit it: move `'authorization' => true` to `'authorization' => ['enabled' => true]`, and set `mcp.web.enabled` (and `mcp.local.enabled`) as you want them; a published `false` keeps the web MCP server off. Without a published config, the web MCP server is now served at `mcp/showroom` behind `auth:api`; set `SHOWROOM_MCP_WEB_ENABLED=false` to keep it off.
+   
 
 ### Added
 
@@ -117,67 +132,105 @@ Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and 
 ### Breaking
 
 - Atrium is optional: `refactor-circus/atrium` moved from `require` to `require-dev` and `suggest`, and Keystone is the only Refactor Circus package Showroom requires. **Install Atrium explicitly to keep the dashboard:** `composer require refactor-circus/atrium`. Showroom conflicts with Atrium releases older than the screen extensions registry (`<0.1.0`). Without Atrium the Actions, the JSON API and the MCP server work as before, and no `atrium.` route is registered.
+  
 - Showroom no longer renders other packages' UI in its screens. The record pages and the product list lose their audit history, and the sidebar group loses its **Audit log** link. **Install refactor-circus/keen for History:** Keen adds its History section to Showroom's screens itself. The JSON history route (`showroom.history.index`) and `list-showroom-history-tool` are unchanged. The transfers page shows a run's flow as plain text; Impex adds the link to the run in the row's `row.actions` slot.
+  
 - Every view under `resources/views/ui` changed to lay out the screen extension slots. **Re-publish published views:** `php artisan vendor:publish --tag="showroom-views" --force`, then reapply your changes, or remove the published copies you no longer need.
+  
 - Screen controllers use Showroom's own `RefactorCircus\Showroom\Atrium\Http\Controllers\Concerns\AuthorizesScreens`, which makes the same check as Atrium's, so a guest refused on a Showroom screen or form action gets 401 instead of 403; signed-in users without the ability still get 403.
+  
 - Without Impex active at boot, `POST /showroom/imports` and `POST /showroom/exports` are not registered (404, where they answered 501), and `start-import-tool` and `start-export-tool` are not offered by the MCP server.
-
+  
 - Actions take their input as Data objects, not arrays. Each Action that took an array (`$data`, `$filters`, `$options`) now takes a `final readonly` `{Action}Data` from its domain's `Data` namespace (`RefactorCircus\Showroom\Domains\{Domain}\Data`), built on Keystone's `RefactorCircus\Keystone\Data\Data`: `CreateAttributeData`, `UpdateProductData`, `ListProductsData` and so on. Build one with `XData::from([...])`, which validates against the Data's `rules()` and throws a `ValidationException`, or with `new XData(...)` for values your code vouches for. Update Data leave out what they do not change (`Missing`). Product, product model and attribute values, associations and labels stay arrays keyed by code inside the Data. The `rules()` static methods moved from the Actions to their Data classes, and the starting action events that carried the input array (`ProductCreatingActionEvent::$data`, `ProductsListingActionEvent::$filters`, ...) now carry the Data, as do the finished events that carried input (`AssetAttachedActionEvent`, `AssetDetachedActionEvent`, `ProductRevertedActionEvent`, `ProductTransitionedActionEvent`). The Impex flows and steps in `RefactorCircus\Showroom\Impex` keep their names and array payloads.
+  
 - Lists of structured items inside the Data are lists of item Data (Keystone's `#[ListOf]`), with the same input shape and rules: `CreateFamilyData::$attributes` / `UpdateFamilyData::$attributes` hold `FamilyAttributeData` (`attribute`, `isRequired`, `sortOrder`, `requiredChannels`), `CreateFamilyVariantData::$levels` / `UpdateFamilyVariantData::$levels` hold `FamilyLevelData` (`axes`, `attributes`), and `ListProductsData::$filters` / `StartExportData::$filters` hold `Search\Data\Filter`; their `complete` is a `Search\Data\Complete`. Code building these Data with `new` passes the item Data. `Filter`, `Complete` and `Attribute\Data\ValueFilter` are Keystone Data with their own `rules()`, and their `fromArray()` is removed (use `from()`, `fromValidated()` or `new`), as is `ProductQuery::fromArray()`: `ListProductsData::query()` builds the engine's `ProductQuery`. Export runs store the same query as before, so stored runs replay.
+  
 - MCP list tools answer with their page under `meta` (`meta.next_cursor`, or `meta.current_page`, `meta.last_page` and `meta.total` for `list-products-tool`) instead of top-level `next_cursor`, `page`, `last_page` and `total` keys, and take `per_page` up to `showroom.pagination.max_per_page`. `start-import-tool` and `start-export-tool` answer with the run under `data`, like every other tool.
+  
 - Guests calling the JSON API while `showroom.authorization` is on get 401 instead of 403; signed-in users without the ability still get 403.
-
+  
 - Renamed Keystone to Showroom and moved to the Refactor Circus organisation: the package is now `refactor-circus/showroom` with the PHP namespace `RefactorCircus\Showroom` (it was `jayi/keystone` and `JayI\Keystone`). Everything named after the package follows: `ShowroomServiceProvider`, the `Showroom` facade, `config/showroom.php` and its `showroom.*` keys, `showroom.*` route names, the `showroom::` view and translation namespaces, `@showroomCan`, the `showroom` audit source, MCP server and tool names, and the `showroom_*` tables and morph aliases (`showroom_product`, `showroom_owner`, `showroom_product_model`). Existing databases need their `keystone_*` tables renamed and stored `keystone_*` morph types updated; republish the config as `config/showroom.php`. Update `composer.json` requirements and `use` statements. Old class names are not kept as aliases, so stored values written under them - polymorphic `*_type` columns, audit subjects, Pennant feature names - need updating to the new names.
+  
 
 ### Changed
 
 - Product lists (`ListProductsAction`: `GET /showroom/products`, `list-products-tool`, the dashboard) load the owner and categories of each product and the models above it, and product model lists (`ListProductModelsAction`) those of each model and its root, so a page costs the same number of queries however many records it holds. `ListProductsAction::eagerLoads()` names the set.
+  
 - Exports load each page's owners, categories, associations and (with `published`) published versions in a fixed number of queries (`ExportProductPages::eagerLoads()`, `Versions::publishedSnapshots()`, `ExportRecord::fromSnapshot()`). On the database engine they walk the products by identifier and id instead of by offset, never count them, and keep the last key in the resume cursor (`{"page", "count", "after"}`); runs that yielded with the older `{"page", "count"}` cursor resume from their page. `DatabaseEngine::keyset()` does the walk.
+  
 - A channel update queues product syncs only when its code, locales, currencies or category tree change; a label change alone no longer touches products (or their `changed_at`). Creating or changing a channel, a family's attributes, or moving an owner or category no longer lists the affected products inside the request's transaction: one queued `Jobs\QueueProductSyncs` job (after commit, on the `showroom.search.queue` connection and queue) lists them in chunks and queues their syncs. Deleting a category lists its products in chunks rather than all at once.
+  
 - Completeness is refreshed per batch: each family's required attributes are read once, and a batch's scores are replaced with one delete and chunked inserts inside a transaction.
+  
 - Search documents for Scout are built per batch (`ProductDocument::many()`): attribute types, and the owner and category chains, are read once for the batch instead of once per product.
+  
 - `PurgeAttributeValues` and `PurgeValueSlots` queue product syncs chunk by chunk instead of collecting every affected id first.
+  
 - An update to an approved product takes its version snapshot once instead of twice (`Versions::hasChanges()` and `Versions::record()` take an optional `$snapshot`).
+  
 - The dashboard's product status widget counts in one grouped query, and the completeness widget caches its figures for `showroom.atrium.widget_cache_seconds` (new, default 60; 0 turns caching off).
+  
 - New migration `2026_10_12_000001_add_showroom_performance_indexes`: indexes on the foreign keys PostgreSQL and SQLite leave unindexed (`products.owner_id`, `product_models.owner_id`, `product_models.family_variant_id`, `owners.owner_type_id`, `product_completeness.locale_id`, `product_unique_values.product_id`), on products' `created_at`, `updated_at` and `published_version`, and on the `path` of owners and categories in the form each driver's prefix `LIKE` can use (see the installation docs). Publish the migrations again to pick it up.
-
+  
 - The per-row import and per-page export step events (`ProductRowImporting`/`ProductRowImported`, `ProductPagesExporting`/`ProductPagesExported`) implement refactor-circus/keystone's `UnauditedActionEvent`, so Keen writes no audit entry per row or page; the product Actions a row runs, the export join and the feed delivery are still recorded.
+  
 - Every Action writes inside one database transaction, so a failure leaves nothing half-written and fires no finished event. Asset files follow the transaction: a stored upload is removed if the asset is rolled back (also by a surrounding transaction, such as the dashboard's upload-and-link), and the file a replacement or delete drops is removed only once the change commits. `JoinProductExport` removes an export's part files only once its asset is recorded.
+  
 - The Impex flow steps in `RefactorCircus\Showroom\Impex\Actions` dispatch a starting and a finished event like every Action: `ProductRowImportingActionEvent` / `ProductRowImportedActionEvent` (`ImportProductRow`), `ProductPagesExportingActionEvent` / `ProductPagesExportedActionEvent` (`ExportProductPages`, once per resume), `ProductExportJoiningActionEvent` / `ProductExportJoinedActionEvent` (`JoinProductExport`) and `FeedDeliveringActionEvent` / `FeedDeliveredActionEvent` (`DeliverFeed`), in `RefactorCircus\Showroom\Domains\Transfer\Events`.
+  
 - `Search\Models\SearchableProductModel`, the Scout stand-in, fires its lifecycle events like every other model (`SearchableProduct{Hook}Event` in `RefactorCircus\Showroom\Domains\Search\Events`).
+  
 - Every MCP tool declares an output schema, and every API resource describes its fields with `schema()`. Tools answer through the resources' `toStructuredResponse()`, so the MCP payload matches the HTTP one.
+  
 - `start-import-tool` and `start-export-tool` answer with Impex's `RunResource::toStructuredResponse()` and declare its `structuredSchema()`, so their output schema now lists the run's `status`, `trigger` and `close_policy` values; Showroom's hand-written `Domains\Transfer\Support\RunSchema` is removed.
+  
 - Missing records on Showroom's API routes answer `{"message": "Not found."}` rather than naming the model class.
+  
 - Showroom audits only while refactor-circus/keen is installed and the new `showroom.audit.enabled` config key is on (the default). Otherwise Keen records nothing of Showroom's, the history route answers 404 and `list-showroom-history-tool` is not offered; its audit-log labels are registered only while Showroom audits.
+  
 
 ### Added
 
 - `ProductIndex::deferring(callable)`: holds back the syncs queued while the callback runs and queues them together, one job per 500 products, for code that writes many products in one process. `ProductIndex::queueWithin(SyncScope, ?id)` and `productsWithin(SyncScope, ?id)` queue or list a scope's products (`Search\Enums\SyncScope`: `all`, `family`, `owner`, `category`).
-
+  
 - `showroom.tables`: every table Showroom creates can be renamed in the config before migrating (`RefactorCircus\Showroom\Support\Tables`). Migrations, models, validation rules, the database search engine, the dashboard's completeness widget and the webhook queries all read it; a published config that lists only some tables keeps the defaults for the rest. `AssetModel::LINKS` is removed - use `Tables::name('asset_links')`. The Scout index falls back to the products table's name when `showroom.search.scout.index` is unset.
+  
 - Every model has a policy in `showroom.policies`: `AssociationPolicy`, `VersionPolicy` and `CompletenessPolicy` follow the policy of the product or product model the record belongs to (`view` to read, `update` to change), and `SearchableProductPolicy` answers as the product policy does for the same row. `CompletenessModel` gains a `product()` relation.
+  
 - **Product webhooks** (`showroom.impex.webhooks`, off by default): published products as an Impex stream (`showroom.products`) that vendors subscribe to by category, owner, family, model or SKU, and by topic — `content`, `pricing`, `assets`, `resources`, `catalog` — in `thin`, `slice` or `full` format, narrowed to a channel and locales. Changes are pushed signed and batched, or pulled from a feed; unpublished, deleted and out-of-scope products reach vendors as removed; full exports start a new vendor off. Product changes are reported to Impex from `ProductIndex::queue()` (which now fires `RefactorCircus\Showroom\Domains\Search\Events\ProductsQueuedForSync`), deletions and asset links.
+  
 - Feeds can deliver through any Impex outbound channel with `deliver_through`, taking the channel's transport, signing and headers.
+  
 - `updated_since` on `GET /showroom/products`, `list-products-tool` and `ListProductsAction`, on every search engine. It filters on a new `changed_at` column (in the product resource too), set by `SyncProductIndex` whenever anything a product shows changes — inherited changes, refilings, associations and assets included — where `updated_at` moves only with the product's own row.
+  
 - `GET /showroom/products/{identifier}` sends an `ETag` and answers `304` to a matching `If-None-Match`.
+  
 - The package's section in Atrium's sidebar rail has its own icon (`cube`) and a fixed place in the rail.
+  
 - Every Showroom page in Atrium declares itself on Atrium's screen extensions registry (25 screens, `showroom.products` to `showroom.transfers`; see the README's "Screen extensions"), so other packages add tabs and sections to it with `Atrium::screens()`. List screens declare `header.actions`, `before`, `after` and `row.actions`, detail screens `header.actions`, `before`, `after` and `aside`. `permission()` extensions follow `showroom.authorization`; with it off, every one shows.
+  
 
 ### Breaking
 
 - The Elasticsearch engine and its `refactor-circus/stretch` dependency are removed, with the `showroom.search.elasticsearch` config. `showroom.search.engine` now defaults to `null`: Scout when `laravel/scout` is installed, the database otherwise. An application still naming `elasticsearch` gets an error pointing at a Scout driver or its own `SearchEngine`. Facets remain in the search contract for custom engines; the bundled engines return none.
+  
 - Showroom ships no stylesheet: `resources/css/atrium.css` and its registration with Atrium's style hook are removed. The screens use only Atrium's components and safelisted utilities (bare form controls in table cells, `description-list`, `progress`, `flash`), and `ui/partials/status.blade.php` is replaced by `<x-atrium::flash />`, which also shows the first validation error. Requires a refactor-circus/atrium with those components. Published views that include `showroom::ui.partials.status` must switch to `<x-atrium::flash />`.
+  
 - `ScreenAccess::allows()` now delegates to `RefactorCircus\Atrium\Support\ScreenAccess`, and `ShowroomPlugin` uses the base plugin's `featuresFromConfig()`, `key()` and `label()`.
-
+  
 - Showroom now stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share, and its local copies are removed in favour of Keystone's classes:
+  
   - `RefactorCircus\Showroom\Contracts\{ActionStartingEvent,ActionFinishedEvent,ModelLifecycleEvent}` → `RefactorCircus\Keystone\Contracts\*`. Listening to a Keystone contract now hears every package of the suite.
   - `RefactorCircus\Showroom\Support\Models\Concerns\DispatchesModelEvents` → `RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents`. A subclass of a Showroom model now fires the Showroom model's events.
   - `RefactorCircus\Showroom\Support\ServiceProvider` → `RefactorCircus\Keystone\Support\ServiceProvider`; `RefactorCircus\Showroom\Support\Authorizer` → `RefactorCircus\Keystone\Auth\Authorizer::for($package)`.
   - `RefactorCircus\Showroom\Http\Request` → `RefactorCircus\Keystone\Http\Requests\Request`; `RefactorCircus\Showroom\Mcp\Request` → `RefactorCircus\Keystone\Mcp\Requests\Request`, whose calls run inside the `mcp` surface; `RefactorCircus\Showroom\Mcp\Tool` → `RefactorCircus\Keystone\Mcp\Tool`.
   - `RefactorCircus\Showroom\Cortex\CortexIntegration` → `RefactorCircus\Keystone\Cortex\CortexIntegration::for($package)`, which also marks agent tool calls with the `cortex` surface.
   - `ShowroomServiceProvider` extends `PackageServiceProvider`, and `ShowroomServer` extends `RefactorCircus\Keystone\Mcp\Server`. `ShowroomException` is now an abstract `RefactorCircus\Keystone\Exceptions\PackageException` that still answers 409, and the bundled policy base extends Keystone's `Policy`. Config keys, route names and tool names are unchanged.
+  
 - The source is reorganised into domain modules under `src/Domains/{Domain}` (`RefactorCircus\Showroom\Domains\{Domain}`), each with its own service provider registered by `RefactorCircus\Showroom\Domains\DomainServiceProvider`: **Product**, **ProductModel**, **Attribute** (attributes, groups, options, values), **Family** (families and family variants), **Owner** (owners and owner types), **Category**, **Channel** (channels and locales), **Association**, **Asset**, **Workflow** (versions, completeness, transitions, revert), **Search** and **Transfer** (starting Impex imports and exports). Cross-domain code moved to `RefactorCircus\Showroom\Support`, and the Atrium screens to `RefactorCircus\Showroom\Atrium`. `ShowroomServiceProvider` keeps its name. Config keys, route names, MCP tool names, views, translations, publish tags and `@showroomCan` are unchanged. There are no aliases for the old class names.
+  
 - The Eloquent models are renamed to end in `Model`. Their old class names are kept as morph aliases, so any `*_type` value written under them still resolves; products, product models and owners keep writing their `showroom_product`, `showroom_product_model` and `showroom_owner` aliases, and the other models keep writing their old class names. Point published `showroom.policies` keys at the new names:
+  
   - `RefactorCircus\Showroom\Models\Asset` → `RefactorCircus\Showroom\Domains\Asset\Models\AssetModel`
   - `RefactorCircus\Showroom\Models\Association` → `RefactorCircus\Showroom\Domains\Association\Models\AssociationModel`
   - `RefactorCircus\Showroom\Models\AssociationType` → `RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel`
@@ -195,12 +248,19 @@ Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and 
   - `RefactorCircus\Showroom\Models\Product` → `RefactorCircus\Showroom\Domains\Product\Models\ProductModel`
   - `RefactorCircus\Showroom\Models\ProductModel` → `RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel`
   - `RefactorCircus\Showroom\Models\Version` → `RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel`
+  
 - Relations now name their foreign and pivot keys, which Eloquent used to guess from the old class names; factories' `for()` needs the relationship name where it guessed it from a class (`AttributeOptionModel::factory()->for($attribute, 'attribute')`).
+  
 - `ShowroomSupportFeature` moved to `RefactorCircus\Showroom\Atrium\Features` and keeps its stored Pennant name, `RefactorCircus\Showroom\Features\ShowroomSupportFeature`, through Pennant's `#[Name]` attribute.
+  
 - `routes/showroom.php` is replaced by a `routes.php` per domain, loaded inside the same `showroom.` group; the routes, their names and middleware are unchanged.
+  
 - Model events (formerly `Events\Model`) and action events (formerly `Events\Action`) now live in their domain's `Events` namespace, keeping their class names. Model events are found from the model's domain and its name less the `Model` suffix.
+  
 - Unchanged, because Impex runs and queued payloads store their class names: `RefactorCircus\Showroom\Impex\*` (flows, sources, actions) and `RefactorCircus\Showroom\Jobs\*`.
+  
 - Actions, HTTP requests, MCP tools and MCP requests keep their class names and move to their domain:
+  
   - `RefactorCircus\Showroom\Domains\Asset\Actions`: every Action for the domain (7 classes)
   - `RefactorCircus\Showroom\Domains\Association\Actions`: every Action for the domain (5 classes)
   - `RefactorCircus\Showroom\Domains\Attribute\Actions`: every Action for the domain (14 classes)
@@ -256,7 +316,9 @@ Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and 
   - `RefactorCircus\Showroom\Domains\Product\Events`: every model and action event for the domain (20 classes)
   - `RefactorCircus\Showroom\Domains\ProductModel\Events`: every model and action event for the domain (20 classes)
   - `RefactorCircus\Showroom\Domains\Workflow\Events`: every model and action event for the domain (28 classes)
+  
 - Every other moved class, by its new namespace (old names relative to `RefactorCircus\Showroom`):
+  
   - `RefactorCircus\Showroom\Support`: `Access\Authorizer`
   - `RefactorCircus\Showroom\Domains\Category\Concerns`: `Actions\Concerns\AssignsCategories`
   - `RefactorCircus\Showroom\Domains\Owner\Concerns`: `Actions\Concerns\AssignsOwners`, `Actions\Concerns\PlacesOwners`, `Actions\Concerns\WritesOwnerTypes`
@@ -323,6 +385,7 @@ Showroom v2's PHP ships only its JSON API and MCP server. The Atrium plugin and 
   - `RefactorCircus\Showroom\Domains\Attribute\Services`: `Values\UniqueValues`, `Values\ValueValidator`, `Values\Values`
   - `RefactorCircus\Showroom\Domains\Attribute\Data`: `Values\ValueFilter`
   - `RefactorCircus\Showroom\Domains\Workflow\Services`: `Workflow\CompletenessCalculator`, `Workflow\Versions`
+  
 
 ### Fixed
 
