@@ -142,9 +142,9 @@ it('leaves no Atrium screen reference in the guides', function (): void {
     expect($offending)->toBe([]);
 });
 
-it('heads the changelog with Unreleased and v2.1.0, naming its breaking changes and upgrade steps', function (): void {
+it('files v3.0.0 above v2.1.0 in the changelog, naming its breaking changes and upgrade steps', function (): void {
     expect(showroomChangelog())
-        ->toContain('## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)')
+        ->toContain('## [v3.0.0](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...v3.0.0)')
         ->toContain('## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0)');
 
     $release = str(showroomChangelog())->after('## [v2.1.0]')->before('## [v2.0.0]')->toString();
@@ -437,11 +437,11 @@ function showroomDocumentation(): array
 }
 
 /**
- * The CHANGELOG's Unreleased section: everything under its heading.
+ * The CHANGELOG's v3.0.0 section: everything under its heading.
  */
 function showroomUnreleased(): string
 {
-    return str(showroomChangelog())->after('## [Unreleased]')->before("\n## [v")->toString();
+    return str(showroomChangelog())->after('## [v3.0.0]')->before("\n## [v")->toString();
 }
 
 function showroomUpgrade(): string
@@ -558,9 +558,9 @@ it('describes the v3 wiring in CLAUDE.md and keeps AGENTS.md identical', functio
         ->toContain('`showroom.transfers.enabled`');
 });
 
-it('announces v3.0.0 under Unreleased with its breaking changes and a link to UPGRADE.md', function (): void {
+it('records v3.0.0 with its breaking changes and a link to UPGRADE.md', function (): void {
     expect(showroomUnreleased())
-        ->toContain('To be released as v3.0.0')
+        ->toContain('Released as v3.0.0')
         ->toContain('### Breaking')
         ->toContain('### Changed')
         ->toContain('[UPGRADE.md](UPGRADE.md)')
