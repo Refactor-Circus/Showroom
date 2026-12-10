@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\Fluent\AssertableJson;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
@@ -57,7 +58,11 @@ it('offers its history over the API and MCP while Showroom audits', function ():
 
     expect($tool)->not->toBeNull();
 
-    mcpTool($tool)->assertOk()->assertStructuredContentStructure(['data', 'next_cursor']);
+    // assertStructuredContent's closure form works on laravel/mcp 1.0.1, the
+    // lowest supported release; assertStructuredContentStructure came later.
+    mcpTool($tool)->assertOk()->assertStructuredContent(
+        fn (AssertableJson $json): AssertableJson => $json->hasAll(['data', 'next_cursor']),
+    );
 });
 
 it('offers no history once showroom.audit.enabled is off', function (): void {
