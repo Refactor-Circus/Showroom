@@ -37,6 +37,9 @@ use RefactorCircus\Showroom\Support\Tables;
  */
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     AttributeModel::factory()->create(['code' => 'color', 'type' => AttributeType::Select]);
     AttributeModel::factory()->create(['code' => 'finish', 'type' => AttributeType::Multiselect]);
     AttributeModel::factory()->create(['code' => 'name', 'type' => AttributeType::Text]);

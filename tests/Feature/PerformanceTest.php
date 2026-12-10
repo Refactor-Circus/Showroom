@@ -26,6 +26,9 @@ use RefactorCircus\Showroom\Support\Tables;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     Catalog::apparel();
 
     $this->postJson('/showroom/owner-types', ['code' => 'vendor'])->assertCreated();

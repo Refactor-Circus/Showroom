@@ -3,16 +3,20 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\SearchTools;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
+use RefactorCircus\Keystone\Mcp\McpHooks;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
 use RefactorCircus\Showroom\Support\Authorization\ShowroomAbilities;
 use RefactorCircus\Showroom\Tests\CortexTestCase;
-use RefactorCircus\Showroom\Tests\KeenTestCase;
 use RefactorCircus\Showroom\Tests\OpenApiTestCase;
 use RefactorCircus\Showroom\Tests\RenamedTablesTestCase;
 use RefactorCircus\Showroom\Tests\TestCase;
@@ -20,20 +24,59 @@ use Workbench\App\Models\User;
 
 uses(TestCase::class)->in('Feature', 'Unit');
 uses(CortexTestCase::class)->in('Cortex');
-uses(KeenTestCase::class)->in('Keen');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
 uses(OpenApiTestCase::class)->in('OpenApi');
 
 /**
  * Call a catalog tool as an MCP client does, through tool search, with its
- * answer checked against the tool's output schema.
+ * answer checked against the tool's output schema. A tool another package
+ * adds to the server, such as Keen's history tool, is given as an instance.
  *
- * @param  class-string<Tool>  $tool
+ * @param  class-string<Tool>|Tool  $tool
  * @param  array<string, mixed>  $arguments
  */
-function mcpTool(string $tool, array $arguments = []): TestResponse
+function mcpTool(string|Tool $tool, array $arguments = []): TestResponse
 {
     return McpTools::call(ShowroomServer::class, $tool, $arguments);
+}
+
+/**
+ * The names of the tools ShowroomServer's `search_tools` finds for the
+ * query, as an MCP client searching its catalog is offered them.
+ *
+ * @return list<string>
+ */
+function showroomToolSearch(string $query): array
+{
+    $search = (new ShowroomServer(new FakeTransporter))->createContext()->tools()
+        ->first(fn (Tool $tool): bool => $tool instanceof SearchTools);
+
+    if (! $search instanceof SearchTools) {
+        throw new RuntimeException('ShowroomServer offers no search_tools entry point.');
+    }
+
+    /** @var array{tools: list<array{name: string}>} $found */
+    $found = json_decode((string) $search->handle(new Request(['query' => $query, 'limit' => 50]))->content(), true, 512, JSON_THROW_ON_ERROR);
+
+    return array_column($found['tools'], 'name');
+}
+
+/**
+ * `list-showroom-history-tool`, which Keen adds to ShowroomServer while
+ * Showroom audits, or null while it adds none. Found by name, so no test
+ * names Keen's own class.
+ */
+function showroomHistoryTool(): ?Tool
+{
+    foreach (app(McpHooks::class)->toolsFor(app(PackageRegistry::class)->get('showroom')) as $tool) {
+        $tool = is_string($tool) ? app($tool) : $tool;
+
+        if ($tool instanceof Tool && $tool->name() === 'list-showroom-history-tool') {
+            return $tool;
+        }
+    }
+
+    return null;
 }
 
 /**

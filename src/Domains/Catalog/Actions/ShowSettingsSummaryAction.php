@@ -23,8 +23,10 @@ final class ShowSettingsSummaryAction
      * package reads it: a switch reads as a boolean (env strings such as
      * "false" included) and falls back to its default when absent or
      * unreadable (routes, web MCP and authorization on, local MCP off),
-     * middleware is a list of names, and a page size that is no number is
-     * the default.
+     * middleware is a list of names (the route middleware exactly as
+     * Keystone applies it: a list of strings as set, anything else
+     * ['api', 'auth:api']), and a page size that is no number is the
+     * default.
      *
      * @return Summary
      */
@@ -51,7 +53,7 @@ final class ShowSettingsSummaryAction
             'routes' => [
                 'enabled' => $package->flag('routes.enabled', true),
                 'prefix' => self::string('showroom.routes.prefix'),
-                'middleware' => self::names('showroom.routes.middleware'),
+                'middleware' => $package->routeMiddleware(),
             ],
             'mcp' => [
                 'web' => [

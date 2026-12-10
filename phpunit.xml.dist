@@ -28,9 +28,6 @@
         <testsuite name="Cortex">
             <directory>tests/Cortex</directory>
         </testsuite>
-        <testsuite name="Keen">
-            <directory>tests/Keen</directory>
-        </testsuite>
         <testsuite name="RenamedTables">
             <directory>tests/Modes/RenamedTables</directory>
         </testsuite>

@@ -11,7 +11,7 @@ depends on: none
 files: composer.local.json, composer.json, phpunit.xml.dist, src/ShowroomServiceProvider.php, src/Domains/Asset/AssetServiceProvider.php, src/Domains/Association/AssociationServiceProvider.php, src/Domains/Attribute/AttributeServiceProvider.php, src/Domains/Category/CategoryServiceProvider.php, src/Domains/Channel/ChannelServiceProvider.php, src/Domains/Family/FamilyServiceProvider.php, src/Domains/Flag/FlagServiceProvider.php, src/Domains/Owner/OwnerServiceProvider.php, src/Domains/Workflow/WorkflowServiceProvider.php, src/Domains/Transfer/Events/AttributeOptionChunkUpsertingActionEvent.php, src/Domains/Transfer/Events/AttributeOptionChunkUpsertedActionEvent.php, src/Domains/Transfer/Events/OwnerChunkUpsertingActionEvent.php, src/Domains/Transfer/Events/OwnerChunkUpsertedActionEvent.php, src/Domains/Transfer/Events/ProductChunkUpsertingActionEvent.php, src/Domains/Transfer/Events/ProductChunkUpsertedActionEvent.php, src/Domains/Transfer/Events/ProductPagesExportingActionEvent.php, src/Domains/Transfer/Events/ProductPagesExportedActionEvent.php, src/Mcp/ShowroomServer.php, src/Mcp/Tools/ListShowroomHistoryTool.php, src/Domains/Catalog/Actions/ShowSettingsSummaryAction.php, config/showroom.php, tests/Pest.php, tests/TestCase.php, tests/KeenTestCase.php, tests/CortexTestCase.php, tests/ArchTest.php, tests/Cortex/CortexTest.php, tests/Keen/HistoryTest.php, tests/Keen/AuditHooksTest.php, tests/Feature/Keen/HistoryTest.php, tests/Feature/Keen/AuditHooksTest.php, tests/Feature/McpTest.php, tests/Feature/ServiceProviderTest.php, tests/Feature/PolicyTest.php, tests/Feature/ComposerTest.php, tests/Feature/SuiteConfigTest.php, tests/Feature/Catalog/ShowSettingsSummaryActionTest.php, tests/Feature/PerformanceTest.php, tests/Feature/UpsertProductsPerformanceTest.php, tests/Feature/UpsertOwnersPerformanceTest.php, tests/Feature/UpsertAttributeOptionsPerformanceTest.php, tests/Feature/UpsertProductsActionTest.php, tests/Feature/UpsertOwnersActionTest.php, tests/Feature/UpsertAttributeOptionsActionTest.php, tests/Feature/Api/ProductPollingTest.php, tests/Feature/ExternalIdsTest.php, tests/Feature/FlagAssignmentTest.php, tests/Feature/OwnerWriterTest.php, tests/Feature/SlugBackfillTest.php, tests/Feature/Impex/ImportExportTest.php, tests/Feature/Impex/UpsertAttributeOptionsFlowTest.php, tests/Feature/Impex/UpsertOwnersFlowTest.php, docs/agent/standards-feedback.md
 criteria: 2, 3, 4, 5, 6, 7, 8, 9
 
-- [ ] 1.1 Write tests first:
+- [x] 1.1 Write tests first:
   - The `ArchTest` source scan for criterion 2, skipping itself.
   - Keen imports in `AuditHooksTest` and the three Impex flow tests (criteria 3, 4).
   - `McpTest`: 84 tools, with the history tool offered but not declared, and `Keen::audits('showroom')` true (criteria 3, 6, 7).
@@ -19,19 +19,19 @@ criteria: 2, 3, 4, 5, 6, 7, 8, 9
   - `tests/Feature/Keen/HistoryTest.php` for the subject, `decidesHistory`, middleware and audit-off cases (criteria 5, 6). Do not import Keen's `ListHistoryTool`.
   - `CortexTest` on Cortex 3 (criteria 7, 8).
   - The settings-summary list and single-string cases (criterion 9).
-- [ ] 1.2 Set up the build. Edit `composer.json`: Keystone, Keen and Impex `^3.0` in `require`; Cortex `^3.0` in `require-dev`; `suggest` only `laravel/scout`; branch alias `3.0.x-dev`. Criterion 1's test is written in Group 2. Write `composer.local.json` with path repositories to the Keystone, Keen, Cortex and Impex v3 worktrees, then run `COMPOSER=composer.local.json composer update --no-interaction`. Check that `vendor/refactor-circus/{keystone,keen,cortex,impex}` are symlinks to them.
-- [ ] 1.3 Test cases (D-002):
+- [x] 1.2 Set up the build. Edit `composer.json`: Keystone, Keen and Impex `^3.0` in `require`; Cortex `^3.0` in `require-dev`; `suggest` only `laravel/scout`; branch alias `3.0.x-dev`. Criterion 1's test is written in Group 2. Write `composer.local.json` with path repositories to the Keystone, Keen, Cortex and Impex v3 worktrees, then run `COMPOSER=composer.local.json composer update --no-interaction`. Check that `vendor/refactor-circus/{keystone,keen,cortex,impex}` are symlinks to them.
+- [x] 1.3 Test cases (D-002):
   - The base `TestCase` loads `KeenServiceProvider` and Keen's migrations (`ReflectionClass` path), with no `NullAuditTrail`.
   - Delete `KeenTestCase`, its `uses()` line and the `Keen` testsuite, and move `tests/Keen/*` to `tests/Feature/Keen/`.
   - `CortexTestCase` adds only Cortex.
   - `showroom.audit.enabled` false in `beforeEach` of the query-count and performance files listed in criterion 3.
-- [ ] 1.4 Provider and seams:
+- [x] 1.4 Provider and seams:
   - `ShowroomServiceProvider`: `definition()` without the history rule. `boot()` drops `registerCortex()` and `loadHistoryRoutes()` and adds `registerHistoryRule()` → `Keen::authorizeHistory('showroom', …)` (D-003).
   - The 9 domain providers: Keen's `AuditHooks` and `Keen::audits('showroom')` guards.
   - The 8 Transfer events: Keen's `UnauditedActionEvent`.
   - Delete `ListShowroomHistoryTool` and its `TOOLS` entry.
-- [ ] 1.5 `ShowSettingsSummaryAction` reports `Package::routeMiddleware()`. Reword the `routes.middleware`, `audit` and `cortex` banners (criterion 9).
-- [ ] 1.6 If Standards PR #4 is not in the installed standards, add a `docs/agent/standards-feedback.md` row for Keen and Impex in `require`.
+- [x] 1.5 `ShowSettingsSummaryAction` reports `Package::routeMiddleware()`. Reword the `routes.middleware`, `audit` and `cortex` banners (criterion 9).
+- [x] 1.6 If Standards PR #4 is not in the installed standards, add a `docs/agent/standards-feedback.md` row for Keen and Impex in `require`.
 - [ ] 1.7 Run `composer analyse`, `composer lint:check` and `composer test:types`, then `vendor/bin/pest`. All green.
 
 ## Group 2: Require Impex, with a transfers switch

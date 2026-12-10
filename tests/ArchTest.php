@@ -5,6 +5,7 @@ declare(strict_types=1);
 use RefactorCircus\Keystone\Data\Data;
 use RefactorCircus\Keystone\Testing\Arch;
 use RefactorCircus\Showroom\Support\Tables;
+use Symfony\Component\Finder\Finder;
 
 const SHOWROOM_DOMAINS = __DIR__.'/../src/Domains';
 
@@ -41,6 +42,45 @@ arch('code outside src/Impex uses no Impex class')
         'RefactorCircus\Showroom\Impex',
         'RefactorCircus\Showroom\Domains\Transfer',
     ]);
+
+// What Keystone 3 removed or moved to Keen and Cortex stays out of the code,
+// config, migrations, workbench and tests. This file names them to look for
+// them, so it skips itself. Calls to the removed Package::audits() and
+// Package::authorizeHistory() are PHPStan's to catch.
+arch('nothing names what Keystone 3 removed')
+    ->expect(function (): array {
+        $root = dirname(__DIR__);
+        $needles = [
+            'Keystone\Audit\\',
+            'Keystone\Contracts\UnauditedActionEvent',
+            'Keystone\Cortex\\',
+            'ListHistoryTool',
+            'ListShowroomHistoryTool',
+            'registerCortex',
+            'loadHistoryRoutes',
+            'withoutHistory',
+        ];
+
+        $folders = array_map(fn (string $folder): string => $root.'/'.$folder, ['src', 'config', 'database', 'workbench', 'tests']);
+        $offenders = [];
+
+        foreach (Finder::create()->files()->in($folders)->exclude(['storage', 'node_modules', 'vendor']) as $file) {
+            if ($file->getRealPath() === realpath(__FILE__)) {
+                continue;
+            }
+
+            $contents = $file->getContents();
+
+            foreach ($needles as $needle) {
+                if (str_contains($contents, $needle)) {
+                    $offenders[] = substr($file->getPathname(), strlen($root) + 1).': '.$needle;
+                }
+            }
+        }
+
+        return $offenders;
+    })
+    ->toBeEmpty();
 
 arch('models are final')
     ->expect(Arch::domainNamespaces('RefactorCircus\Showroom', SHOWROOM_DOMAINS, 'Models'))

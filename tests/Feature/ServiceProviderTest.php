@@ -44,13 +44,13 @@ it('registers the API routes', function (): void {
         ->and(route('showroom.attributes.index'))->toEndWith('/showroom/attributes');
 });
 
-it('serves its audit history, answering 404 while no audit log is installed', function (): void {
+it('serves its audit history through Keen', function (): void {
     expect(Route::has('showroom.history.index'))->toBeTrue()
         ->and(route('showroom.history.index'))->toEndWith('/showroom/history');
 
     $this->getJson(route('showroom.history.index'))
-        ->assertNotFound()
-        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'No audit log is installed'));
+        ->assertOk()
+        ->assertJsonStructure(['data', 'next_cursor']);
 });
 
 it('registers every domain service provider', function (string $provider): void {

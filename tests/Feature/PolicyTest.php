@@ -322,6 +322,6 @@ it('asks showroom.history.view to read the history', function (): void {
 
     grantShowroom($this->ann, 'showroom.history.view');
 
-    // Allowed, then answered 404: no audit log is installed here.
-    $this->getJson('/showroom/history')->assertNotFound();
+    // Keen serves the history and asks Showroom's own rule.
+    $this->getJson('/showroom/history')->assertOk();
 });

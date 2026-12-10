@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Showroom\Domains\Workflow;
 
-use RefactorCircus\Keystone\Audit\AuditHooks;
+use RefactorCircus\Keen\Audit\AuditHooks;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 use RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
@@ -21,10 +22,10 @@ class WorkflowServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // How the audit log (refactor-circus/keen) names a version: what it versions, and its number.
-        // Registered only while Showroom audits (see Package::audits()), which
+        // Registered only while Showroom audits (see Keen::audits()), which
         // is known once every provider has booted.
         $this->app->booted(function (): void {
-            if (! $this->package()->audits()) {
+            if (! Keen::audits('showroom')) {
                 return;
             }
 

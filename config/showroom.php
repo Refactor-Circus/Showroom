@@ -57,7 +57,10 @@ return [
     | enabled:    On by default (SHOWROOM_ROUTES_ENABLED). Set it to false to
     |             register no route at all.
     | prefix:     The URL prefix every route sits under.
-    | middleware: The middleware every route runs behind. By default
+    | middleware: The middleware every route runs behind, as a list of
+    |             strings; any other value (a single string such as 'api'
+    |             included) falls back to ['api', 'auth:api']. Keen's
+    |             history route runs behind the same list. By default
     |             ['api', 'auth:api']: callers sign in through Laravel
     |             Passport (run `php artisan passport:install`, give the
     |             `api` guard the `passport` driver in config/auth.php and
@@ -189,15 +192,17 @@ return [
     | Audit
     |--------------------------------------------------------------------------
     |
-    | Showroom keeps no audit log of its own. With refactor-circus/keen
-    | installed, Keen records every change Showroom makes, and Showroom serves
-    | the history through its `GET /showroom/history` route and its history
-    | MCP tool. Without Keen neither exists.
+    | Showroom keeps no audit log of its own. refactor-circus/keen, which
+    | Showroom requires, records every change Showroom makes and serves the
+    | history: the `GET /showroom/history` route (`showroom.history.index`,
+    | behind the route middleware above) and the `list-showroom-history-tool`
+    | MCP tool. Reading it takes `showroom.history.view`, and `view` on the
+    | record asked about.
     |
     | enabled: On by default (SHOWROOM_AUDIT_ENABLED). Set it to false to
-    |          keep Showroom out of the audit log even while Keen is
-    |          installed: Keen records nothing of Showroom's, and Showroom
-    |          offers no history.
+    |          keep Showroom out of the audit log: Keen records nothing of
+    |          Showroom's, the history route answers 404 and the history
+    |          tool is not offered.
     |
     */
 
@@ -210,12 +215,14 @@ return [
     | Cortex
     |--------------------------------------------------------------------------
     |
-    | When refactor-circus/cortex is installed, the MCP server is registered
-    | with it, so its instructions can be overridden, and the tools join its
-    | registry, so Cortex agents can manage the catalog.
+    | When refactor-circus/cortex is installed, Cortex offers Showroom's MCP
+    | server and tools itself: Showroom registers nothing with it. Its
+    | instructions and tool descriptions can be overridden in Cortex, and
+    | Cortex agents can manage the catalog with the tools.
     |
-    | enabled: On by default (SHOWROOM_CORTEX_ENABLED); it does nothing
-    |          without Cortex installed.
+    | enabled: On by default (SHOWROOM_CORTEX_ENABLED). Set it to false to
+    |          keep Showroom out of Cortex. It does nothing without Cortex
+    |          installed.
     | tools:   null offers every tool; a list of tool names, such as
     |          ['list-attributes-tool', 'show-attribute-tool'], offers only
     |          those.
