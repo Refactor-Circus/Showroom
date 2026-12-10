@@ -223,3 +223,14 @@ This round fixes the two gate blockers that were left after D-008 and D-009 were
 ### Still open
 
 - `atrium/test/assets/support.ts` is still modified and not committed: the same leftover noted under Group 3. Typecheck passes both with it and without it, because `owners` and `steps` are optional in Impex's `RunResource` type. Its owner should commit or revert it.
+
+## Rework round 2
+
+### Fixes
+
+- **Leftover `atrium/test/assets/support.ts` (hygiene).** Reverted, not committed. The change was only ever needed while `owners` and `steps` were required in Impex's `RunResource`; they are optional now, so the original `satisfies TransferRun & ImpexSchemas['RunResource']` fixture typechecks, and keeping the branch diff to the files the groups list is the smaller change. The worktree no longer has uncommitted source changes, which closes the item under "Still open" in round 1.
+
+### Tests
+
+- `composer test:unit`: 1154 tests, all passed.
+- Atrium `vue-tsc --noEmit -p tsconfig.json`: passed. Atrium `npm --prefix atrium run test`: 35 files, 383 tests, all passed.
