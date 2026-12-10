@@ -2,7 +2,27 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v3.0.1...HEAD)
 
-To be released as v3.0.0, with Keystone 3.0, Keen 3.0, Impex 3.0 and Cortex 3.0.
+### Changed
+
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v3.0.1](https://github.com/Refactor-Circus/Showroom/compare/v3.0.0...v3.0.1) - 2026-12-10
+
+### Changed
+
+- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
+
+### Fixed
+
+- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
+
+## [v3.0.0](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...v3.0.0) - 2026-12-09
+
+Released as v3.0.0, with Keystone 3.0, Keen 3.0, Impex 3.0 and Cortex 3.0.
 
 Showroom moves to the suite's 3.0 split: Keystone keeps only generic helpers, Keen owns auditing and serves every package's history, and Cortex offers every suite package to its agents on its own. Keen and Impex become dependencies, and `showroom.transfers.enabled` switches Impex transfers off. Showroom's routes, MCP tool names and config keys are unchanged, apart from `impex.enabled`, which `transfers.enabled` replaces. See [UPGRADE.md](UPGRADE.md).
 
@@ -26,16 +46,6 @@ Showroom moves to the suite's 3.0 split: Keystone keeps only generic helpers, Ke
 - The `routes.middleware`, `audit`, `cortex` and `impex` banners in `config/showroom.php` describe the 3.0 wiring, and a new `transfers` section sits before `impex`. No other key, env variable or default changes.
 - The server instructions say "Unless transfers are switched off" where they said "With Impex installed".
 - `atrium/types/impex-schema.d.ts` is refreshed from Impex 3's client.
-
-## [v3.0.1](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...v3.0.1) - 2026-12-10
-
-### Changed
-
-- Require Laravel `^13.46` (`laravel/framework`), up from `^13.35`.
-
-### Fixed
-
-- Composer could not install any Laravel 13 release: Packagist lists two advisories, `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, with version ranges that match every later release. `composer.json` now ignores those two IDs; the issues they describe were fixed in Laravel 13.27.0 and 12.1.1.
 
 ## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - 2026-12-09
 
