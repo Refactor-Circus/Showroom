@@ -204,3 +204,22 @@ Impex is now always loaded (D-001), and Cortex 3 picks up every suite package by
 - `composer test:unit`: 1154 tests, 1153 passed, 1 failed: `CortexTest` "offers every declared Showroom tool … tagged showroom" (line 46). The untagged tools are the five channel tools listed above.
 - `composer analyse`: PHPStan, 0 errors.
 - `composer lint:check`: Pint passed.
+
+## Rework round 1 (after D-008, D-009)
+
+This round fixes the two gate blockers that were left after D-008 and D-009 were decided.
+
+### Fixes
+
+- **`CortexTest` (criterion 8, D-008).** Cortex 3 (with D-014, as installed from the Cortex worktree) now registers every pulled package tool as `{key}__{tool}`. That is why the registry held none of Showroom's bare names. `tests/Cortex/CortexTest.php` now expects `showroom__{tool}` for every entry in `ShowroomServer::TOOLS`, tagged `showroom`, and `showroom__list-showroom-history-tool` while Showroom audits. It also asserts that `Cortex::packages()->skipped()` lists nothing of Showroom's: none skipped, as D-008 states. `showroom.cortex.tools` and published description overrides still use the bare name, so the config-limit case lists bare names and checks the namespaced names in the registry. The agent-call, description and "turned off" cases use `showroom__…` names. No code changed.
+- **`openapi.json` stale (criterion 10, D-009).** The suite siblings were already installed as copies (`symlink: false` in `composer.local.json`), and their `src/` matched the worktrees. `composer client:generate` regenerated `openapi.json` and `client/` from that install. Every list endpoint now has its item type back (`Array of \`XResource\``, `$ref` items). The new `CatalogSearchResultResource`, `FamilyAttributeResource` and `VersionSummaryResource` schemas appear, and `GET /history` is still documented. Impex's `RunResource`, which Showroom's transfer routes return, now exports with plain `string` fields where it used to have enums and nullables. This is what Scramble infers in this install, and the OpenApi test compares the file with this same export, so it is committed as produced (spec Risks: "Commit what the export produces").
+- **Atrium rebuild (criterion 10).** `client/src` changed, so `npm --prefix atrium run build` was run. Only `dist/atrium/build.json` (its input hash) changed. `AtriumModuleTest` passes, and `vue-tsc --noEmit` in `atrium/` passes.
+
+### Tests
+
+- `composer test:unit`: 1154 tests, all passed, including the Cortex, RenamedTables and OpenApi suites.
+- `composer analyse`: PHPStan, 0 errors. `composer lint:check`: Pint passed. `composer test:types`: 100.0 %.
+
+### Still open
+
+- `atrium/test/assets/support.ts` is still modified and not committed: the same leftover noted under Group 3. Typecheck passes both with it and without it, because `owners` and `steps` are optional in Impex's `RunResource` type. Its owner should commit or revert it.
