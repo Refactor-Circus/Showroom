@@ -12,7 +12,7 @@ use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Transfer\Data\StartImportData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartingActionEvent;
-use RefactorCircus\Showroom\Domains\Transfer\Exceptions\ImpexMissingException;
+use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException;
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
 
 final class StartImportAction
@@ -20,7 +20,7 @@ final class StartImportAction
     public function __construct(private readonly ImpexIntegration $impex) {}
 
     /**
-     * @throws ImpexMissingException|ValidationException
+     * @throws TransfersDisabledException|ValidationException
      */
     public function execute(StartImportData $data): RunModel
     {
@@ -35,8 +35,9 @@ final class StartImportAction
 
     private function perform(StartImportData $data): RunModel
     {
-        if (! $this->impex->active()) {
-            throw ImpexMissingException::make();
+        // Checked before the asset is stored, so a switched-off import keeps nothing.
+        if (! $this->impex->enabled()) {
+            throw TransfersDisabledException::make();
         }
 
         $asset = match (true) {

@@ -39,16 +39,16 @@ depends on: 1
 files: src/Impex/ImpexIntegration.php, src/Domains/Transfer/TransferServiceProvider.php, src/Domains/Transfer/Actions/StartImportAction.php, src/Domains/Transfer/Actions/StartExportAction.php, src/Domains/Transfer/Exceptions/ImpexMissingException.php, src/Domains/Transfer/Exceptions/TransfersDisabledException.php, src/Mcp/ShowroomServer.php, config/showroom.php, lang/en/showroom.php, tests/ArchTest.php, tests/Feature/ComposerTest.php, tests/Feature/SuiteConfigTest.php, tests/Feature/Impex/ImportExportTest.php, tests/Feature/Impex/TransfersSwitchTest.php, atrium/types/impex-schema.d.ts
 criteria: 1, 15, 16
 
-- [ ] 2.1 Write tests first:
+- [x] 2.1 Write tests first:
   - `ComposerTest` for criterion 1, replacing "suggests Keen".
   - `tests/Feature/Impex/TransfersSwitchTest.php` for criterion 15: on by default; off through `defineEnvironment()` (no route, no tools, no `showroom:*` flows, `StartExportAction` throws `TransfersDisabledException` with 501); a legacy `impex.enabled` false is off too. Delete `ImportExportTest`'s "says so when Impex is switched off".
   - Extend the `ArchTest` scan with `ImpexMissingException` and `class_exists(ImpexServiceProvider`, and reword the comment on the layering rule.
   - `SuiteConfigTest`: `transfers.enabled` true by default.
-- [ ] 2.2 `ImpexIntegration::enabled()` replaces `active()`; drop the `class_exists`/`getProvider` checks and `webhooks()`'s `class_exists(StreamRegistry::class)`. Switch `TransferServiceProvider`, `ShowroomServer::createContext()`, `StartImportAction` and `StartExportAction` to `enabled()`.
-- [ ] 2.3 Add `TransfersDisabledException` (501), delete `ImpexMissingException`, and replace `impex_missing` with `transfers_disabled` in `lang/en/showroom.php`.
-- [ ] 2.4 `config/showroom.php`: add the `transfers` section and its banner (`SHOWROOM_TRANSFERS_ENABLED`). Remove `impex.enabled`, and reword the `impex` banner to say Impex is a dependency and point to `transfers.enabled`.
-- [ ] 2.5 Compare `atrium/types/impex-schema.d.ts` with the Impex v3 worktree's `client/src/schema.d.ts` and copy it if it differs. Run the Atrium module typecheck (criterion 16).
-- [ ] 2.6 Run `composer analyse` and `composer lint:check`, then `vendor/bin/pest`. All green.
+- [x] 2.2 `ImpexIntegration::enabled()` replaces `active()`; drop the `class_exists`/`getProvider` checks and `webhooks()`'s `class_exists(StreamRegistry::class)`. Switch `TransferServiceProvider`, `ShowroomServer::createContext()`, `StartImportAction` and `StartExportAction` to `enabled()`.
+- [x] 2.3 Add `TransfersDisabledException` (501), delete `ImpexMissingException`, and replace `impex_missing` with `transfers_disabled` in `lang/en/showroom.php`.
+- [x] 2.4 `config/showroom.php`: add the `transfers` section and its banner (`SHOWROOM_TRANSFERS_ENABLED`). Remove `impex.enabled`, and reword the `impex` banner to say Impex is a dependency and point to `transfers.enabled`.
+- [x] 2.5 Compare `atrium/types/impex-schema.d.ts` with the Impex v3 worktree's `client/src/schema.d.ts` and copy it if it differs. Run the Atrium module typecheck (criterion 16).
+- [x] 2.6 Run `composer analyse` and `composer lint:check`, then `vendor/bin/pest`. All green.
 
 ## Group 3: API description, documentation and release notes
 depends on: 2

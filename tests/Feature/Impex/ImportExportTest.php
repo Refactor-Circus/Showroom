@@ -405,14 +405,6 @@ it('starts imports and exports over MCP', function (): void {
     expect(ProductModel::query()->where('identifier', 'MCP-1')->exists())->toBeTrue();
 });
 
-it('says so when Impex is switched off', function (): void {
-    config()->set('showroom.impex.enabled', false);
-
-    $this->postJson('/showroom/exports', [])
-        ->assertStatus(501)
-        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'composer require refactor-circus/impex'));
-});
-
 it('fails the run when more rows fail than tolerated', function (): void {
     config()->set('showroom.impex.allow_failures', 0.0);
 

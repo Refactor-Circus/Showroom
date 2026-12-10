@@ -30,11 +30,11 @@ arch('no Showroom class uses an Atrium class')
     ->expect('RefactorCircus\Showroom')
     ->not->toUse('RefactorCircus\Atrium');
 
-// Impex is optional: core names none of its classes, so a core switch such
-// as ProductChangeCapture is read by src/Impex, never the other way round.
-// The Transfer domain starts Impex runs and returns them, behind
-// ImpexIntegration::active(), so it is the only declared exception (D-012);
-// nothing else outside src/Impex may join it.
+// Impex is a dependency, kept behind one seam as layering: core names none
+// of its classes, so a core switch such as ProductChangeCapture is read by
+// src/Impex, never the other way round. The Transfer domain starts Impex
+// runs and returns them, behind ImpexIntegration::enabled(), so it is the
+// only declared exception (D-012); nothing else outside src/Impex may join it.
 arch('code outside src/Impex uses no Impex class')
     ->expect('RefactorCircus\Showroom')
     ->not->toUse('RefactorCircus\Impex')
@@ -43,11 +43,12 @@ arch('code outside src/Impex uses no Impex class')
         'RefactorCircus\Showroom\Domains\Transfer',
     ]);
 
-// What Keystone 3 removed or moved to Keen and Cortex stays out of the code,
-// config, migrations, workbench and tests. This file names them to look for
-// them, so it skips itself. Calls to the removed Package::audits() and
+// What Keystone 3 removed or moved to Keen and Cortex, and the optional-Impex
+// guard Showroom 3 dropped, stay out of the code, config, migrations,
+// workbench and tests. This file names them to look for them, so it skips
+// itself. Calls to the removed Package::audits() and
 // Package::authorizeHistory() are PHPStan's to catch.
-arch('nothing names what Keystone 3 removed')
+arch('nothing names what Keystone 3 or Showroom 3 removed')
     ->expect(function (): array {
         $root = dirname(__DIR__);
         $needles = [
@@ -59,6 +60,8 @@ arch('nothing names what Keystone 3 removed')
             'registerCortex',
             'loadHistoryRoutes',
             'withoutHistory',
+            'ImpexMissingException',
+            'class_exists(ImpexServiceProvider',
         ];
 
         $folders = array_map(fn (string $folder): string => $root.'/'.$folder, ['src', 'config', 'database', 'workbench', 'tests']);

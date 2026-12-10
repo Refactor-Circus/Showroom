@@ -13,8 +13,8 @@ use RefactorCircus\Impex\Domains\Run\Enums\RunTrigger;
 use RefactorCircus\Impex\Domains\Run\Models\RunModel;
 use RefactorCircus\Impex\Domains\Subscription\Services\StreamRegistry;
 use RefactorCircus\Impex\Impex;
-use RefactorCircus\Impex\ImpexServiceProvider;
-use RefactorCircus\Showroom\Domains\Transfer\Exceptions\ImpexMissingException;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
+use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException;
 use RefactorCircus\Showroom\Impex\Flows\ExportProductsFlow;
 use RefactorCircus\Showroom\Impex\Flows\FeedFlow;
 use RefactorCircus\Showroom\Impex\Flows\ImportProductsFlow;
@@ -28,11 +28,11 @@ use RefactorCircus\Showroom\Impex\Webhooks\ProductStream;
 use RefactorCircus\Showroom\Impex\Webhooks\TopicMap;
 
 /**
- * Registers Showroom's flows with Impex, when Impex is installed.
+ * Registers Showroom's flows with Impex, which Showroom requires.
  *
- * Impex is optional. Nothing here runs unless its service provider is loaded
- * and `showroom.impex.enabled` is true; every Impex class is referenced only
- * behind that check.
+ * Imports, exports, feeds and product webhooks run through Impex while
+ * `showroom.transfers.enabled` is on. Off, none of them is registered and
+ * starting a run throws TransfersDisabledException.
  */
 final class ImpexIntegration
 {
@@ -49,13 +49,18 @@ final class ImpexIntegration
     public function __construct(
         private readonly Application $app,
         private readonly Config $config,
+        private readonly PackageRegistry $packages,
     ) {}
 
-    public function active(): bool
+    /**
+     * Whether Showroom runs imports, exports, feeds and webhooks:
+     * `showroom.transfers.enabled`, on by default. A published 2.x config
+     * whose `showroom.impex.enabled` is false keeps them off too (D-004).
+     */
+    public function enabled(): bool
     {
-        return $this->config->get('showroom.impex.enabled', true) === true
-            && class_exists(ImpexServiceProvider::class)
-            && $this->app->getProvider(ImpexServiceProvider::class) !== null;
+        return $this->packages->get('showroom')->flag('transfers.enabled', true)
+            && $this->config->get('showroom.impex.enabled') !== false;
     }
 
     /**
@@ -65,7 +70,7 @@ final class ImpexIntegration
      */
     public function register(): void
     {
-        if (! $this->active()) {
+        if (! $this->enabled()) {
             return;
         }
 
@@ -84,9 +89,8 @@ final class ImpexIntegration
      */
     public function webhooks(): bool
     {
-        return $this->active()
-            && $this->config->get('showroom.impex.webhooks.enabled', false) === true
-            && class_exists(StreamRegistry::class);
+        return $this->enabled()
+            && $this->config->get('showroom.impex.webhooks.enabled', false) === true;
     }
 
     /**
@@ -142,12 +146,12 @@ final class ImpexIntegration
      *
      * @param  array<int|string, mixed>  $arguments
      *
-     * @throws ImpexMissingException
+     * @throws TransfersDisabledException
      */
     public function start(string $slug, array $arguments, RunTrigger $trigger = RunTrigger::Api): RunModel
     {
-        if (! $this->active()) {
-            throw ImpexMissingException::make();
+        if (! $this->enabled()) {
+            throw TransfersDisabledException::make();
         }
 
         return $this->app->make(Impex::class)->run($slug, $arguments, $trigger, tags: ['showroom' => 'true']);

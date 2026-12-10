@@ -356,12 +356,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Transfers
+    |--------------------------------------------------------------------------
+    |
+    | Imports, exports, feeds and product webhooks, which run through
+    | refactor-circus/impex (see Impex below).
+    |
+    | enabled: On by default (SHOWROOM_TRANSFERS_ENABLED). Set it to false to
+    |          switch them all off: the import and export routes and MCP
+    |          tools are not offered, no flow or webhook stream is
+    |          registered with Impex, and starting a run from code throws
+    |          TransfersDisabledException (501). A config published from
+    |          Showroom 2 with `impex.enabled` false keeps them off too;
+    |          move that setting here.
+    |
+    */
+
+    'transfers' => [
+        'enabled' => filter_var(env('SHOWROOM_TRANSFERS_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Import, Export and Feeds (Impex)
     |--------------------------------------------------------------------------
     |
-    | With refactor-circus/impex installed, Showroom registers its flows:
+    | refactor-circus/impex, which Showroom requires, runs Showroom's flows:
     | `showroom:import-products`, `showroom:upsert-products`,
     | `showroom:export-products`, and `showroom:feed:{name}` for each feed.
+    | They are registered while `transfers.enabled` above is on; that is the
+    | switch, and this section only tunes them.
     |
     | - `chunk`, `allow_failures` (a share, 0.02 = 2%), `tries`: how imports
     |   batch, how many rows may fail before the run fails, retries per row.
@@ -379,7 +403,6 @@ return [
     */
 
     'impex' => [
-        'enabled' => true,
         'chunk' => 500,
         'allow_failures' => 1.0,
         'tries' => 1,

@@ -26,28 +26,61 @@ function showroomComposerPackages(string $section): array
     return array_map('strval', array_keys($packages));
 }
 
-it('requires Keystone as its only suite package', function (): void {
-    $suite = array_values(array_filter(
-        showroomComposerPackages('require'),
-        fn (string $package): bool => str_starts_with($package, 'refactor-circus/'),
-    ));
+/**
+ * The suite packages Showroom requires, each at 3.0 (D-001).
+ */
+const SHOWROOM_SUITE_REQUIRES = [
+    'refactor-circus/impex' => '^3.0',
+    'refactor-circus/keen' => '^3.0',
+    'refactor-circus/keystone' => '^3.0',
+];
 
-    expect($suite)->toBe(['refactor-circus/keystone']);
+it('requires Keystone, Keen and Impex 3 as its suite packages', function (): void {
+    /** @var array<string, string> $require */
+    $require = showroomComposer()['require'];
+
+    $suite = array_filter(
+        $require,
+        fn (string $package): bool => str_starts_with($package, 'refactor-circus/'),
+        ARRAY_FILTER_USE_KEY,
+    );
+
+    expect($suite)->toBe(SHOWROOM_SUITE_REQUIRES);
 });
 
-it('requires only PHP, Laravel packages and Keystone', function (): void {
+it('requires only PHP, Laravel packages and its suite packages', function (): void {
     // CI's matrix step runs `composer require orchestra/testbench --no-update`
     // without --dev, which moves the dev dependency into require.
     $other = array_values(array_filter(
         showroomComposerPackages('require'),
         fn (string $package): bool => $package !== 'php'
-            && $package !== 'refactor-circus/keystone'
+            && ! array_key_exists($package, SHOWROOM_SUITE_REQUIRES)
             && $package !== 'orchestra/testbench'
             && ! str_starts_with($package, 'laravel/')
             && ! str_starts_with($package, 'illuminate/'),
     ));
 
     expect($other)->toBe([]);
+});
+
+it('develops against Cortex 3, and neither Keen nor Impex, which it requires', function (): void {
+    /** @var array<string, string> $requireDev */
+    $requireDev = showroomComposer()['require-dev'];
+
+    expect($requireDev['refactor-circus/cortex'] ?? null)->toBe('^3.0')
+        ->and($requireDev)->not->toHaveKey('refactor-circus/keen')
+        ->and($requireDev)->not->toHaveKey('refactor-circus/impex');
+});
+
+it('suggests only Laravel Scout', function (): void {
+    expect(showroomComposerPackages('suggest'))->toBe(['laravel/scout']);
+});
+
+it('aliases dev-main to 3.0.x-dev', function (): void {
+    /** @var array{branch-alias?: array<string, string>} $extra */
+    $extra = showroomComposer()['extra'];
+
+    expect($extra['branch-alias'] ?? [])->toBe(['dev-main' => '3.0.x-dev']);
 });
 
 it('has no Atrium dependency, suggestion or conflict', function (string $section): void {
@@ -94,12 +127,4 @@ it('has no without-Atrium script, and composer test does not call one', function
 
     expect($scripts)->not->toHaveKey('test:without-atrium')
         ->and(array_values((array) $scripts['test']))->toBe(['@analyse', '@lint:check', '@test:types', '@test:unit']);
-});
-
-it('suggests Keen without mentioning Atrium', function (): void {
-    /** @var array<string, string> $suggest */
-    $suggest = showroomComposer()['suggest'];
-
-    expect($suggest)->toHaveKey('refactor-circus/keen')
-        ->and(strtolower($suggest['refactor-circus/keen']))->not->toContain('atrium');
 });

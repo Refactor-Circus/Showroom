@@ -60,3 +60,64 @@ No source or test files changed. Only `tasks.md` (1.7 ticked) and this file.
 ### Deviations
 
 None beyond the `architecture/dependencies` row in `docs/agent/standards-feedback.md` (Keen and Impex in `require`), which came with the salvaged work.
+
+## Group 2
+
+Require Impex, with a transfers switch (criteria 1, 15, 16).
+
+### Files
+
+- `src/Impex/ImpexIntegration.php`: `enabled()` replaces `active()`. It returns `flag('transfers.enabled', true)` on the `showroom` package, and false when `showroom.impex.enabled` is `false` (D-004). The `class_exists()`/`getProvider()` guard is gone, and so is `webhooks()`'s `class_exists(StreamRegistry::class)`. `start()` throws `TransfersDisabledException`.
+- `src/Domains/Transfer/TransferServiceProvider.php`, `src/Mcp/ShowroomServer.php` (`createContext()`), `StartImportAction` and `StartExportAction` ask `enabled()`. `StartExportAction` now checks before it starts the run, as `StartImportAction` does. The server instructions say "Unless transfers are switched off" where they said "With Impex installed".
+- `src/Domains/Transfer/Exceptions/TransfersDisabledException.php` (new; final, extends `ShowroomException`, status 501, message `showroom::showroom.transfers_disabled`). `ImpexMissingException.php` is deleted.
+- `lang/en/showroom.php`: `transfers_disabled` replaces `impex_missing`.
+- `config/showroom.php`: a `transfers` section (`SHOWROOM_TRANSFERS_ENABLED`) with its banner, right before `impex`. `impex.enabled` is removed. The `impex` banner says Impex is required and points to `transfers.enabled`.
+- `atrium/types/impex-schema.d.ts`: replaced with Impex v3's `client/src/schema.d.ts`. It differed: Impex v3 adds the message body and replay paths, and `owners`/`steps` on `RunResource`. The copy is exact, so the old header comment (which said Showroom does not depend on Impex) is gone. `atrium/types` is not among the inputs of the `dist/atrium` build hash, so no rebuild was needed.
+- `atrium/test/assets/support.ts` (**outside the group's file list**): the `run()` fixture was checked with `satisfies TransferRun & RunResource`. That failed the typecheck once `RunResource` gained `owners` and `steps`, which the module's `TransferRun` omits. The fixture now builds a whole Impex `RunResource` (with `owners: []` and `steps: []`) and returns it as a `TransferRun`. This is a test fixture, not module source, and it is not a build-hash input.
+
+### Tests
+
+- `tests/Feature/ComposerTest.php` (criterion 1): Keystone, Keen and Impex `^3.0` are the only suite packages in `require`. `require-dev` has Cortex `^3.0` and neither Keen nor Impex. `suggest` is only `laravel/scout`. The branch alias is `3.0.x-dev`. These replace "suggests Keen".
+- `tests/Feature/Impex/TransfersSwitchTest.php` (criterion 15, new). A trait in the file overrides `defineEnvironment()`. It switches product webhooks on for every test, and boots with `transfers.enabled` false for tests in the `transfers-off` group, or with a legacy `impex.enabled` false for tests in the `impex-disabled` group. Routes, tools, flows and webhooks are therefore read at boot. The cases:
+  - on by default, everything is served;
+  - off, `POST /showroom/imports` and `/exports` answer 404, no transfer tool is offered, there is no `showroom:*` flow and no `showroom.products` stream;
+  - off, `StartExportAction` throws `TransfersDisabledException` with the translated message, and the exception renders 501;
+  - switched off after boot, the export route answers 501 with that message;
+  - a legacy `impex.enabled` false is off too.
+- `ImportExportTest`: "says so when Impex is switched off" is deleted.
+- `tests/ArchTest.php`: the scan also looks for `ImpexMissingException` and `class_exists(ImpexServiceProvider`. The layering rule's comment now says Impex is a dependency kept behind one seam.
+- `tests/Feature/SuiteConfigTest.php`: `transfers.enabled` is true by default, `impex` has no `enabled`, and `transfers` sits right before `impex`.
+- Results:
+  - `composer analyse`: PHPStan, 0 errors.
+  - `composer lint:check`: Pint passed.
+  - Atrium module: `pnpm typecheck` passes, and `pnpm test` passes with 383 tests (pnpm 10.18.0 through npx; pnpm is not on PATH).
+  - The four changed or new PHP test files, run on their own: 49 passed.
+  - The full `vendor/bin/pest` was not run, as the job prompt said. The gate runs it.
+
+### Deviations
+
+- `atrium/test/assets/support.ts` was changed outside the group's file list, to keep criterion 16's typecheck green (see Files).
+
+## Group 2 (salvaged)
+
+The build agent for Group 2 ended without a result. No index lock, merge or rebase was in progress.
+
+### What I found
+
+All of Group 2 was done but uncommitted: the source, config, lang and test changes above, `ImpexMissingException.php` deleted (staged), `TransfersDisabledException.php` and `TransfersSwitchTest.php` new, tasks 2.1 to 2.6 ticked, and the "Group 2" section above written. The only leftover name hits are `ArchTest`'s needles and `CortexTest`'s calls to Cortex's own `active()`.
+
+One thing had gone stale: `atrium/types/impex-schema.d.ts` no longer equalled the Impex v3 worktree's `client/src/schema.d.ts`. Impex had regenerated its client since. It now adds `DeliveryResource` and `RunStepResource`, types `owners` and `steps` on `RunResource` as optional resource lists (they were `string[]`), and types the paginated `data` lists.
+
+### What I committed
+
+- I copied the Impex v3 schema again, so the file is now identical to Impex's copy (criterion 16).
+- The rest of the group's files are committed as the agent left them.
+- Checks I ran:
+  - Atrium module: `pnpm typecheck` passes, and `pnpm test` passes with 383 tests.
+  - `composer analyse`: PHPStan, 0 errors.
+  - `composer lint:check`: Pint passed.
+  - `vendor/bin/pest` was not run, as the job prompt said. The gate runs it.
+
+### What is left
+
+- `atrium/test/assets/support.ts` is still modified and **not committed**, because it is outside this group's file list. The typecheck above ran with it in place. Now that `owners` and `steps` are optional in Impex's `RunResource`, the original `satisfies TransferRun & ImpexSchemas['RunResource']` may typecheck again, so the change may no longer be needed. Someone with that file in scope should either commit it or revert it, then re-run `pnpm typecheck`.
