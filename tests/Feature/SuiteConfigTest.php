@@ -29,11 +29,21 @@ it('turns local MCP on only under APP_ENV=local', function (string $env, bool $l
     expect($config['mcp']['local']['enabled'])->toBe($local)
         ->and($config['mcp']['web']['enabled'])->toBeTrue()
         ->and($config['routes']['enabled'])->toBeTrue()
-        ->and($config['authorization']['enabled'])->toBeTrue();
+        ->and($config['authorization']['enabled'])->toBeTrue()
+        ->and($config['transfers']['enabled'])->toBeTrue();
 })->with([
     'local' => ['local', true],
     'production' => ['production', false],
 ]);
+
+it('switches transfers with transfers.enabled, before the Impex settings, and ships no impex.enabled', function (): void {
+    $config = require dirname(__DIR__, 2).'/config/showroom.php';
+    $sections = array_keys($config);
+
+    expect($config['transfers'])->toBe(['enabled' => true])
+        ->and($config['impex'])->not->toHaveKey('enabled')
+        ->and(array_search('transfers', $sections, true))->toBe(array_search('impex', $sections, true) - 1);
+});
 
 it('registers the API routes and the web MCP server by default, and no local server outside local', function (): void {
     $mcp = app(Registrar::class);

@@ -57,6 +57,9 @@ const UPSERT_SELECT_VALUES_QUERY_BOUND = 11;
 const UPSERT_LARGE_SELECT_QUERY_BOUND = 11;
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     Catalog::apparel();
 
     OwnerTypeModel::factory()->create(['code' => 'vendor']);

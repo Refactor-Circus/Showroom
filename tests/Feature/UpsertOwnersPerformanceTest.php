@@ -48,6 +48,9 @@ const OWNERS_UPSERT_QUERIES_PER_CREATED_OWNER = 10;
 const OWNERS_UPSERT_QUERIES_PER_UPDATED_OWNER = 13;
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     $vendor = OwnerTypeModel::factory()->create(['code' => 'vendor', 'can_be_root' => true, 'restricts_parents' => true]);
     $vendor->parentTypes()->attach($vendor->id);
     $series = OwnerTypeModel::factory()->create(['code' => 'series', 'can_be_root' => false, 'restricts_parents' => true]);

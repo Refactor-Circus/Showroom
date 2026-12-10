@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use RefactorCircus\Keystone\Packages\PackageRegistry;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Showroom\Domains\Asset\Mcp\Tools\AttachAssetTool;
 use RefactorCircus\Showroom\Domains\Asset\Mcp\Tools\CreateAssetTool;
 use RefactorCircus\Showroom\Domains\Asset\Mcp\Tools\DeleteAssetTool;
@@ -87,19 +87,19 @@ use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\RevertProductTool;
 use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\ShowProductVersionTool;
 use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\TransitionProductTool;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
-use RefactorCircus\Showroom\Mcp\Tools\ListShowroomHistoryTool;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 
 it('offers one tool per use case', function (): void {
-    expect(ShowroomServer::TOOLS)->toHaveCount(85);
+    // 84: the history tool is Keen's, added to the server, not declared.
+    expect(ShowroomServer::TOOLS)->toHaveCount(84);
 });
 
-it('declares its history tool, but offers it only while Showroom audits', function (): void {
-    expect(ShowroomServer::TOOLS)->toContain(ListShowroomHistoryTool::class)
-        ->and(app(ListShowroomHistoryTool::class)->name())->toBe('list-showroom-history-tool')
-        ->and(app(PackageRegistry::class)->get('showroom')->audits())->toBeFalse();
+it('offers Keen\'s history tool while Showroom audits, without declaring it', function (): void {
+    $declared = array_map(fn (string $tool): string => app($tool)->name(), ShowroomServer::TOOLS);
 
-    mcpTool(ListShowroomHistoryTool::class)->assertHasErrors();
+    expect(Keen::audits('showroom'))->toBeTrue()
+        ->and($declared)->not->toContain('list-showroom-history-tool')
+        ->and(showroomToolSearch('list-showroom-history-tool'))->toContain('list-showroom-history-tool');
 });
 
 it('manages attribute groups', function (): void {

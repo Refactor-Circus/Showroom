@@ -26,6 +26,9 @@ use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
  */
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     $vendor = OwnerTypeModel::factory()->create(['code' => 'vendor', 'can_be_root' => true]);
     $series = OwnerTypeModel::factory()->create(['code' => 'series', 'can_be_root' => false, 'restricts_parents' => true]);
     $series->parentTypes()->attach($vendor->id);

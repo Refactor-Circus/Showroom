@@ -48,6 +48,11 @@ use RefactorCircus\Showroom\Tests\Fixtures\RecordingScoutEngine;
  * when its source last synced it, as Roster's organization links do.
  */
 
+beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+});
+
 /**
  * @param  array<string, mixed>  $input
  */

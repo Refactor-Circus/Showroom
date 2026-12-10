@@ -50,6 +50,9 @@ use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
  */
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     Catalog::apparel();
 
     app(CreateFamilyAction::class)->execute(CreateFamilyData::from([

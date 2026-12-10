@@ -1,13 +1,13 @@
 # Import, export and feeds
 
-Bulk imports, exports and syndication feeds run as [Impex](https://github.com/refactor-circus/impex) flows. Impex is optional:
+Bulk imports, exports and syndication feeds run as [Impex](https://github.com/refactor-circus/impex) flows. Impex is a dependency: Composer installs it with Showroom. Publish its migrations and run them:
 
 ```bash
-composer require refactor-circus/impex
+php artisan vendor:publish --tag="impex-migrations"
 php artisan migrate
 ```
 
-With it installed (and `showroom.impex.enabled` on), Showroom registers these flows:
+Transfers are on by default. While `showroom.transfers.enabled` is on (`SHOWROOM_TRANSFERS_ENABLED`), Showroom registers these flows:
 
 | Flow | Does |
 |---|---|
@@ -17,7 +17,18 @@ With it installed (and `showroom.impex.enabled` on), Showroom registers these fl
 | `showroom:export-products` | Products matching a search → a `.jsonl` or `.csv` file |
 | `showroom:feed:{name}` | One per configured feed: a channel's published products → a file, optionally pushed to a URL |
 
-Every flow is an ordinary Impex run: its status, steps, failures and result are on Impex's API and MCP tools, and Impex can pause, retry, resume and schedule it. Without Impex installed and enabled when the application boots, the start endpoints are not registered (they answer `404`) and the MCP server does not offer the start tools.
+Every flow is an ordinary Impex run: its status, steps, failures and result are on Impex's API and MCP tools, and Impex can pause, retry, resume and schedule it.
+
+## Switching transfers off
+
+Set `showroom.transfers.enabled` to `false` (`SHOWROOM_TRANSFERS_ENABLED=false`) to switch imports, exports, feeds and product webhooks off. The switch is read when the application boots. While it is off:
+
+- the start endpoints are not registered: `POST /showroom/imports` and `POST /showroom/exports` answer `404`;
+- the MCP server does not offer `start-import-tool` and `start-export-tool`;
+- no `showroom:*` flow is registered with Impex, and no product stream, whatever `showroom.impex.webhooks.enabled` says;
+- `StartImportAction` and `StartExportAction` throw `RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException`, which answers `501` with the `showroom::showroom.transfers_disabled` message.
+
+A config published from Showroom 2 with `impex.enabled` set to `false` switches transfers off too. Move that setting to `transfers.enabled`; the shipped config no longer has `impex.enabled`. The other `showroom.impex.*` keys tune the flows below.
 
 ## Importing
 

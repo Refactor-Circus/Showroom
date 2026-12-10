@@ -1,0 +1,3 @@
+VERDICT: PASS
+
+Round 2 changes since b057191: regenerated openapi.json, client schema.d.ts (src and dist), dist/atrium/build.json, and tests/Cortex/CortexTest.php. No PHP source, config, route, event or schema change. The openapi diff only restores list item types ($ref to resources), adds VersionSummaryResource, CatalogSearchResultResource and FamilyAttributeResource, and drops "required" on some array properties (non-breaking for consumers). The Transfer run schema is typed loosely, which comes from the Impex resource, not from Showroom. CortexTest now expects showroom__{tool} names, as D-008 decided. No compat findings.

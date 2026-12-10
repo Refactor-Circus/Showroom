@@ -5,6 +5,7 @@ declare(strict_types=1);
 use RefactorCircus\Keystone\Data\Data;
 use RefactorCircus\Keystone\Testing\Arch;
 use RefactorCircus\Showroom\Support\Tables;
+use Symfony\Component\Finder\Finder;
 
 const SHOWROOM_DOMAINS = __DIR__.'/../src/Domains';
 
@@ -29,11 +30,11 @@ arch('no Showroom class uses an Atrium class')
     ->expect('RefactorCircus\Showroom')
     ->not->toUse('RefactorCircus\Atrium');
 
-// Impex is optional: core names none of its classes, so a core switch such
-// as ProductChangeCapture is read by src/Impex, never the other way round.
-// The Transfer domain starts Impex runs and returns them, behind
-// ImpexIntegration::active(), so it is the only declared exception (D-012);
-// nothing else outside src/Impex may join it.
+// Impex is a dependency, kept behind one seam as layering: core names none
+// of its classes, so a core switch such as ProductChangeCapture is read by
+// src/Impex, never the other way round. The Transfer domain starts Impex
+// runs and returns them, behind ImpexIntegration::enabled(), so it is the
+// only declared exception (D-012); nothing else outside src/Impex may join it.
 arch('code outside src/Impex uses no Impex class')
     ->expect('RefactorCircus\Showroom')
     ->not->toUse('RefactorCircus\Impex')
@@ -41,6 +42,48 @@ arch('code outside src/Impex uses no Impex class')
         'RefactorCircus\Showroom\Impex',
         'RefactorCircus\Showroom\Domains\Transfer',
     ]);
+
+// What Keystone 3 removed or moved to Keen and Cortex, and the optional-Impex
+// guard Showroom 3 dropped, stay out of the code, config, migrations,
+// workbench and tests. This file names them to look for them, so it skips
+// itself. Calls to the removed Package::audits() and
+// Package::authorizeHistory() are PHPStan's to catch.
+arch('nothing names what Keystone 3 or Showroom 3 removed')
+    ->expect(function (): array {
+        $root = dirname(__DIR__);
+        $needles = [
+            'Keystone\Audit\\',
+            'Keystone\Contracts\UnauditedActionEvent',
+            'Keystone\Cortex\\',
+            'ListHistoryTool',
+            'ListShowroomHistoryTool',
+            'registerCortex',
+            'loadHistoryRoutes',
+            'withoutHistory',
+            'ImpexMissingException',
+            'class_exists(ImpexServiceProvider',
+        ];
+
+        $folders = array_map(fn (string $folder): string => $root.'/'.$folder, ['src', 'config', 'database', 'workbench', 'tests']);
+        $offenders = [];
+
+        foreach (Finder::create()->files()->in($folders)->exclude(['storage', 'node_modules', 'vendor']) as $file) {
+            if ($file->getRealPath() === realpath(__FILE__)) {
+                continue;
+            }
+
+            $contents = $file->getContents();
+
+            foreach ($needles as $needle) {
+                if (str_contains($contents, $needle)) {
+                    $offenders[] = substr($file->getPathname(), strlen($root) + 1).': '.$needle;
+                }
+            }
+        }
+
+        return $offenders;
+    })
+    ->toBeEmpty();
 
 arch('models are final')
     ->expect(Arch::domainNamespaces('RefactorCircus\Showroom', SHOWROOM_DOMAINS, 'Models'))

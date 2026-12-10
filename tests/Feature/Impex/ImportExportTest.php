@@ -11,9 +11,9 @@ use RefactorCircus\Impex\Domains\Message\Models\MessageModel;
 use RefactorCircus\Impex\Domains\Run\Enums\RunStatus;
 use RefactorCircus\Impex\Domains\Run\Models\RunModel;
 use RefactorCircus\Impex\Facades\Impex;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductsUpsertingActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
@@ -403,14 +403,6 @@ it('starts imports and exports over MCP', function (): void {
     mcpTool(StartExportTool::class, ['format' => 'csv'])->assertOk()->assertSee('showroom:export-products');
 
     expect(ProductModel::query()->where('identifier', 'MCP-1')->exists())->toBeTrue();
-});
-
-it('says so when Impex is switched off', function (): void {
-    config()->set('showroom.impex.enabled', false);
-
-    $this->postJson('/showroom/exports', [])
-        ->assertStatus(501)
-        ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'composer require refactor-circus/impex'));
 });
 
 it('fails the run when more rows fail than tolerated', function (): void {

@@ -11,7 +11,9 @@ use Laravel\Mcp\Server\McpServiceProvider;
 use Laravel\Passport\PassportServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 use RefactorCircus\Impex\ImpexServiceProvider;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
+use ReflectionClass;
 use RuntimeException;
 
 abstract class TestCase extends Orchestra
@@ -33,6 +35,9 @@ abstract class TestCase extends Orchestra
             PassportServiceProvider::class,
             McpServiceProvider::class,
             ImpexServiceProvider::class,
+            // Showroom requires Keen, which records its changes and serves
+            // its history, as in every host.
+            KeenServiceProvider::class,
             ShowroomServiceProvider::class,
         ];
     }
@@ -106,7 +111,20 @@ abstract class TestCase extends Orchestra
         $this->loadLaravelMigrations();
 
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
-        $this->loadMigrationsFrom(dirname(__DIR__).'/vendor/refactor-circus/impex/database/migrations');
+
+        // Impex's and Keen's tables, from wherever Composer installed them.
+        $this->loadMigrationsFrom(self::packagePath(ImpexServiceProvider::class).'/database/migrations');
+        $this->loadMigrationsFrom(self::packagePath(KeenServiceProvider::class).'/database/migrations');
+    }
+
+    /**
+     * The root folder of the package a provider class (in its `src/`) ships in.
+     *
+     * @param  class-string  $provider
+     */
+    private static function packagePath(string $provider): string
+    {
+        return dirname((string) (new ReflectionClass($provider))->getFileName(), 2);
     }
 
     /**

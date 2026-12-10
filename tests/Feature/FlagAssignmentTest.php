@@ -45,6 +45,9 @@ use RefactorCircus\Showroom\Tests\Fixtures\ReadOnlyFlagPolicy;
  */
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     $this->postJson(route('showroom.owner-types.store'), ['code' => 'vendor', 'parent_types' => ['vendor']])->assertCreated();
 
     FlagModel::factory()->create(['code' => 'pricing_only', 'sort_order' => 1]);

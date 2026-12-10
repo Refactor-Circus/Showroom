@@ -11,8 +11,8 @@ class TransferServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Imports and exports are Impex runs: offered only while Impex is active.
-        if (! $this->app->make(ImpexIntegration::class)->active()) {
+        // Imports and exports are Impex runs: offered only while transfers are on.
+        if (! $this->app->make(ImpexIntegration::class)->enabled()) {
             return;
         }
 

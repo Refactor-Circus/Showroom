@@ -35,6 +35,9 @@ const OPTIONS_UPSERT_ROWS_PER_INSERT = 200;
 const OPTIONS_UPSERT_QUERIES_PER_UPDATED_OPTION = 1;
 
 beforeEach(function (): void {
+    // Query counts and timings here leave out the audit writes Keen makes.
+    config()->set('showroom.audit.enabled', false);
+
     foreach (['color', 'finish', 'size', 'material', 'pattern'] as $code) {
         AttributeModel::factory()->create(['code' => $code, 'type' => AttributeType::Select]);
     }

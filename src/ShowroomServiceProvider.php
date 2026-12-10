@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Auth\Authorizer;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
@@ -24,27 +25,16 @@ class ShowroomServiceProvider extends PackageServiceProvider
     /**
      * Describe Showroom to the shared refactor-circus/keystone runtime. Every base
      * class finds the package through it, and the helpers below read the
-     * `showroom.*` config keys it names.
-     *
-     * The shared history route and tool need `showroom.history.view`, and
-     * `view` (or `viewAny`) on the record asked about, if any.
+     * `showroom.*` config keys it names. Keen serves Showroom's history and
+     * Cortex offers Showroom to its agents, each on its own; `boot()` tells
+     * Keen who may read the history.
      */
     protected function definition(): Package
     {
-        $package = Package::make('showroom', 'RefactorCircus\\Showroom')
+        return Package::make('showroom', 'RefactorCircus\\Showroom')
             ->label('Showroom')
             ->server(ShowroomServer::class)
             ->authorization();
-
-        return $package->authorizeHistory(function (?Authenticatable $user, Model|string|null $subject) use ($package): bool {
-            $authorizer = Authorizer::for($package);
-
-            if (! $authorizer->allows($user, 'showroom.history.view')) {
-                return false;
-            }
-
-            return $subject === null || $authorizer->can($user, $subject instanceof Model ? 'view' : 'viewAny', $subject);
-        });
     }
 
     /**
@@ -71,13 +61,13 @@ class ShowroomServiceProvider extends PackageServiceProvider
 
         $this->registerRecordBindings();
 
-        // Cortex is optional: agents get the Showroom tools only when it is loaded.
-        $this->registerCortex();
-
-        // Impex is optional too: imports, exports and feeds are its flows.
+        // Imports, exports and feeds are Impex flows.
         $this->app->make(ImpexIntegration::class)->register();
 
         ShowroomAbilities::define($this->app->make(Abilities::class));
+
+        // Keen serves Showroom's history; Showroom decides who may read it.
+        $this->registerHistoryRule();
 
         $this->registerPolicies();
 
@@ -85,9 +75,6 @@ class ShowroomServiceProvider extends PackageServiceProvider
         $this->registerNotFoundResponses();
 
         $this->registerMcpServer();
-
-        // GET {prefix}/history: Showroom's audit entries, with refactor-circus/keen.
-        $this->loadHistoryRoutes();
 
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'showroom');
 
@@ -106,6 +93,33 @@ class ShowroomServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['showroom', 'showroom-migrations']);
+    }
+
+    /**
+     * Hand Keen, which serves Showroom's history (`GET {prefix}/history`,
+     * `list-showroom-history-tool`) while Showroom audits, the rule that
+     * decides who may read it.
+     */
+    private function registerHistoryRule(): void
+    {
+        Keen::authorizeHistory('showroom', $this->allowsHistory(...));
+    }
+
+    /**
+     * Who may read Showroom's history: `showroom.history.view`, and `view` on
+     * the record asked about (`viewAny` on its class once it is gone), if any.
+     *
+     * @param  Model|class-string<Model>|null  $subject
+     */
+    private function allowsHistory(?Authenticatable $user, Model|string|null $subject): bool
+    {
+        $authorizer = Authorizer::for($this->package());
+
+        if (! $authorizer->allows($user, 'showroom.history.view')) {
+            return false;
+        }
+
+        return $subject === null || $authorizer->can($user, $subject instanceof Model ? 'view' : 'viewAny', $subject);
     }
 
     /**

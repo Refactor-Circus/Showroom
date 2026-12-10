@@ -6,8 +6,8 @@ namespace RefactorCircus\Showroom\Domains\Transfer\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 
 /**
  * One chunk of an owner upsert run is about to be written. `start` is the

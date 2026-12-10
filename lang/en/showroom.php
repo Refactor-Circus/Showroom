@@ -316,7 +316,7 @@ return [
     // Import and export
     'transfers' => 'Import & export',
     'transfers_description' => 'Bulk imports and exports run as Impex flows; follow them here or on the Impex runs page.',
-    'impex_missing' => 'Imports and exports need refactor-circus/impex. Run composer require refactor-circus/impex.',
+    'transfers_disabled' => 'Imports, exports and feeds are switched off here. Turn showroom.transfers.enabled on to run them.',
     'import' => 'Import',
     'export' => 'Export',
     'import_file' => 'File',

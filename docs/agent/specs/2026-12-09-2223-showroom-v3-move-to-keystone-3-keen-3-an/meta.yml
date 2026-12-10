@@ -1,0 +1,24 @@
+id: 2026-12-09-2223-showroom-v3-move-to-keystone-3-keen-3-an
+title: 'Showroom v3: move to Keystone 3, Keen 3 and Cortex 3'
+status: in-review
+pr: { number: 23, url: https://github.com/Refactor-Circus/Showroom/pull/23 }
+created: '2026-12-09 22:23'
+release: v3.0.0
+ticket: { provider: github, key: "#22", url: https://github.com/Refactor-Circus/Showroom/issues/22 }
+blocked_by: [Keystone/2026-12-09-1718-keystone-v3-keep-only-generic-helpers, Keen/2026-12-09-1728-keen-v3-own-audit-and-serve-every-packag, Cortex/2026-12-09-1729-cortex-v3-pull-suite-packages-audit-thro, Impex/2026-12-09-2222-impex-v3-move-to-keystone-3-keen-3-and-c]
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: a5b675396232
+review_passes: 1
+runs:
+  - workflow: ring-master-factory
+    run_id: wf_9acdf577-6c9
+    result: needs-decision
+    round: 1
+    date: 2026-12-09
+  - workflow: ring-master-factory
+    run_id: wf_a4444054-d0a
+    result: approved
+    round: 3
+    date: 2026-12-09

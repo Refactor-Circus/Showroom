@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Catalog\Actions\ShowSettingsSummaryAction;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShowingActionEvent;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShownActionEvent;
@@ -32,7 +33,8 @@ it('casts every value, as the package reads it, rather than passing config throu
         // Switches read env strings as booleans; one that reads as neither,
         // or is absent, keeps its default (routes on, local MCP off).
         'authorization' => false,
-        'routes' => ['enabled' => true, 'prefix' => '42', 'middleware' => ['api']],
+        // Route middleware as Keystone reads it: not a list, so the default.
+        'routes' => ['enabled' => true, 'prefix' => '42', 'middleware' => ['api', 'auth:api']],
         'mcp' => [
             'web' => ['enabled' => false, 'route' => 'mcp/catalog', 'middleware' => ['auth:sanctum']],
             'local' => ['enabled' => false, 'handle' => ''],
@@ -40,6 +42,24 @@ it('casts every value, as the package reads it, rather than passing config throu
         // A number that is no number falls back to the default, as listings do.
         'pagination' => ['per_page' => 30, 'max_per_page' => 100],
     ]);
+});
+
+it('reports the route middleware the routes run behind: a list of names as set, anything else as the default', function (): void {
+    $package = app(PackageRegistry::class)->get('showroom');
+
+    config()->set('showroom.routes.middleware', ['api', 'auth:sanctum']);
+
+    expect(app(ShowSettingsSummaryAction::class)->execute()['routes']['middleware'])->toBe(['api', 'auth:sanctum'])
+        ->and($package->routeMiddleware())->toBe(['api', 'auth:sanctum']);
+
+    config()->set('showroom.routes.middleware', 'api');
+
+    expect(app(ShowSettingsSummaryAction::class)->execute()['routes']['middleware'])->toBe(['api', 'auth:api'])
+        ->and($package->routeMiddleware())->toBe(['api', 'auth:api']);
+
+    $this->getJson('/showroom/settings-summary')
+        ->assertOk()
+        ->assertJsonPath('data.routes.middleware', ['api', 'auth:api']);
 });
 
 it('reads a published v2.0 config whose authorization is a plain bool', function (): void {

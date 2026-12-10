@@ -6,8 +6,8 @@ namespace RefactorCircus\Showroom\Domains\Transfer\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 
 /**
  * An export wrote its part files: all of them when `complete`, or as many

@@ -96,7 +96,6 @@ use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\RevertProductTool;
 use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\ShowProductVersionTool;
 use RefactorCircus\Showroom\Domains\Workflow\Mcp\Tools\TransitionProductTool;
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
-use RefactorCircus\Showroom\Mcp\Tools\ListShowroomHistoryTool;
 
 #[Name('Showroom')]
 #[Version('1.0.0')]
@@ -122,15 +121,17 @@ use RefactorCircus\Showroom\Mcp\Tools\ListShowroomHistoryTool;
     'kit components with quantities. Products carry completeness per channel and locale, move draft → in_review → '.
     'approved through transition-product-tool, and publish snapshots a version for storefronts; every write is '.
     'versioned and can be reverted. show-catalog-stats-tool sums the catalog up: status counts, completeness, '.
-    'the review queue and the newest versions; search-catalog-tool finds records of every kind by a term. With Impex installed, start-import-tool and start-export-tool run bulk '.
-    'imports and exports as Impex runs; with refactor-circus/keen installed, list-showroom-history-tool lists who changed what. Labels are keyed by locale. Product search is page-numbered and returns a total; other '.
+    'the review queue and the newest versions; search-catalog-tool finds records of every kind by a term. Unless transfers are switched off, start-import-tool and start-export-tool run bulk '.
+    'imports and exports as Impex runs; list-showroom-history-tool lists who changed what. Labels are keyed by locale. Product search is page-numbered and returns a total; other '.
     'listings are cursor paginated: pass meta.next_cursor back as cursor for the next page.',
 )]
 final class ShowroomServer extends Server
 {
     /**
-     * Every tool the server offers, behind ToolSearch. Also registered with
-     * Cortex when it is installed.
+     * Every tool the server declares, behind ToolSearch. Cortex, when
+     * installed, offers them itself. Keen adds `list-showroom-history-tool`
+     * to the same search while Showroom audits; it is Keen's, not declared
+     * here.
      *
      * @var array<int, class-string<Tool>>
      */
@@ -245,17 +246,14 @@ final class ShowroomServer extends Server
         ShowCatalogStatsTool::class,
         SearchCatalogTool::class,
 
-        // Import and export (with refactor-circus/impex)
+        // Import and export (Impex runs, while showroom.transfers.enabled is on)
         StartImportTool::class,
         StartExportTool::class,
-
-        // Audit history (with refactor-circus/keen)
-        ListShowroomHistoryTool::class,
     ];
 
     /**
-     * The tools that start Impex runs, offered only while Impex runs
-     * Showroom's flows (see ImpexIntegration::active()).
+     * The tools that start Impex runs, offered only while transfers are on
+     * (see ImpexIntegration::enabled()).
      *
      * @var array<int, class-string<Tool>>
      */
@@ -272,12 +270,12 @@ final class ShowroomServer extends Server
     ];
 
     /**
-     * Leave the transfer tools out unless Impex is active: they answer with
-     * Impex's RunResource, which an application without Impex cannot load.
+     * Leave the transfer tools out while transfers are switched off: they
+     * would only answer that they are.
      */
     public function createContext(): ServerContext
     {
-        if (! app(ImpexIntegration::class)->active()) {
+        if (! app(ImpexIntegration::class)->enabled()) {
             foreach ($this->tools as $search => $tools) {
                 $this->tools[$search] = array_values(array_filter(
                     $tools,

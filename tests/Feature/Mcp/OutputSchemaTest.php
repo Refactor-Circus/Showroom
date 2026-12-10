@@ -25,6 +25,8 @@ it('declares an output schema on every tool that answers with structured content
         ->values()
         ->all();
 
-    expect($structured->count())->toBe(85)
+    // Every declared tool answers with structured content. Keen's history
+    // tool is not declared here, so it is not counted (D-007).
+    expect($structured->count())->toBe(count(ShowroomServer::TOOLS))
         ->and($missing)->toBe([]);
 });
