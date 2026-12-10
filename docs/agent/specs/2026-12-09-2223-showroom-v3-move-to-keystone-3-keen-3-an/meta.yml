@@ -16,3 +16,8 @@ runs:
     result: needs-decision
     round: 1
     date: 2026-12-09
+  - workflow: ring-master-factory
+    run_id: wf_a4444054-d0a
+    result: approved
+    round: 3
+    date: 2026-12-09
