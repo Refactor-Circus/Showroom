@@ -32,7 +32,7 @@ criteria: 2, 3, 4, 5, 6, 7, 8, 9
   - Delete `ListShowroomHistoryTool` and its `TOOLS` entry.
 - [x] 1.5 `ShowSettingsSummaryAction` reports `Package::routeMiddleware()`. Reword the `routes.middleware`, `audit` and `cortex` banners (criterion 9).
 - [x] 1.6 If Standards PR #4 is not in the installed standards, add a `docs/agent/standards-feedback.md` row for Keen and Impex in `require`.
-- [ ] 1.7 Run `composer analyse`, `composer lint:check` and `composer test:types`, then `vendor/bin/pest`. All green.
+- [x] 1.7 Run `composer analyse`, `composer lint:check` and `composer test:types`, then `vendor/bin/pest`. All green.
 
 ## Group 2: Require Impex, with a transfers switch
 depends on: 1

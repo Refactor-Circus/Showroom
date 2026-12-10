@@ -41,3 +41,22 @@ These were still open:
 
 - 1.7: `composer test:types` and `vendor/bin/pest` were not run here. The gate runs the suite after the build.
 - The `ArchTest` scan still lacks `ImpexMissingException` and `class_exists(ImpexServiceProvider`. Those needles are Group 2's (task 2.1).
+
+## Group 1
+
+This retry finishes task 1.7 only. Tasks 1.1 to 1.6 are committed in the salvaged section above and are unchanged.
+
+### Files
+
+No source or test files changed. Only `tasks.md` (1.7 ticked) and this file.
+
+### Tests
+
+- `composer analyse`: PHPStan passed with 0 errors.
+- `composer lint:check`: Pint passed.
+- `composer test:types`: type coverage is 100.0 %.
+- `vendor/bin/pest` was not run here, as the job prompt said. The gate runs it after the build.
+
+### Deviations
+
+None beyond the `architecture/dependencies` row in `docs/agent/standards-feedback.md` (Keen and Impex in `require`), which came with the salvaged work.
