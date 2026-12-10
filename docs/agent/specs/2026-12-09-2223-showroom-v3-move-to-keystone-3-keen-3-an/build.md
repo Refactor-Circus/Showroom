@@ -164,3 +164,23 @@ Most of Group 3 was done but uncommitted:
 
 - 3.5: `composer test` and `vendor/bin/pest` were not run, as the job prompt said. The gate runs them.
 - `atrium/test/assets/support.ts` is still uncommitted (see Group 2 (salvaged)).
+
+## Group 3
+
+This retry finishes task 3.5 only. Tasks 3.1 to 3.4 are committed in the salvaged section above and are unchanged.
+
+### Files
+
+No source, docs or test files changed. Only `tasks.md` (3.5 ticked) and this file.
+
+### Tests
+
+- `composer test` and `vendor/bin/pest` were not run here, as the job prompt said. The gate runs them after the build, and 3.5 is ticked on that basis.
+
+### Deviations
+
+None.
+
+### Still open
+
+- `atrium/test/assets/support.ts` is still modified and not committed. It is outside every group's file list. Whoever owns it should commit or revert it, then re-run the Atrium module's `pnpm typecheck` (criterion 16).

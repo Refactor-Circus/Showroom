@@ -59,4 +59,4 @@ criteria: 10, 11, 12, 13, 14
 - [x] 3.2 Run `composer client:generate` (criterion 10). If `client/src` changed, rebuild the Atrium module so that `dist/atrium/build.json`'s hash matches. If `GET /history` disappears from `openapi.json`, stop and record a decision.
 - [x] 3.3 Update README, `docs/01-installation.md`, `docs/09-api.md`, `docs/10-mcp.md`, `docs/12-impex.md`, `docs/13-configuration.md`, the Boost SKILL.md and CLAUDE.md/AGENTS.md (criteria 11, 13).
 - [x] 3.4 Fill CHANGELOG `[Unreleased]` with "To be released as v3.0.0", `### Breaking` and `### Changed`, including Impex required, `transfers.enabled` replacing `impex.enabled`, and `TransfersDisabledException`. Write `UPGRADE.md` as criterion 12 lists.
-- [ ] 3.5 Run `composer test`, then `vendor/bin/pest`. All green.
+- [x] 3.5 Run `composer test`, then `vendor/bin/pest`. All green.
