@@ -23,8 +23,11 @@ Every operation is one Action, reachable over a JSON API and an MCP server for a
 composer require refactor-circus/showroom
 
 php artisan vendor:publish --tag="showroom-migrations"
+php artisan vendor:publish --tag="impex-migrations"
 php artisan migrate
 ```
+
+Showroom requires [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), [refactor-circus/keen](https://github.com/Refactor-Circus/Keen) (the audit log, see [History and auditing](#history-and-auditing)) and [refactor-circus/impex](https://github.com/Refactor-Circus/Impex) (imports, exports and feeds), and Composer installs them with it. Their providers are discovered; keep both loaded. `php artisan migrate` creates Keen's tables, and Impex's once its migrations are published (`impex-migrations`).
 
 Optionally publish the config or translations:
 
@@ -212,7 +215,7 @@ See [docs/11-workflow.md](docs/11-workflow.md).
 
 ## Import, export and feeds
 
-With [refactor-circus/impex](https://github.com/refactor-circus/impex) installed, bulk imports (CSV or JSONL, Akeneo columns), exports of any search, per-channel syndication feeds and ERP pushes run as Impex flows: resumable, retryable, schedulable and recorded in its ledger.
+Bulk imports (CSV or JSONL, Akeneo columns), exports of any search, per-channel syndication feeds and ERP pushes run as [refactor-circus/impex](https://github.com/refactor-circus/impex) flows: resumable, retryable, schedulable and recorded in its ledger. Impex is a dependency, installed with Showroom. Transfers are on by default; set `showroom.transfers.enabled` to `false` (`SHOWROOM_TRANSFERS_ENABLED=false`) to switch imports, exports, feeds and product webhooks off.
 
 Switch on `showroom.impex.webhooks.enabled` and published products become an Impex stream: vendors subscribe to the categories, SKUs and topics (content, pricing, assets, resources, catalog) they want, and are pushed signed, batched changes — or pull them from a feed — instead of polling the API. Built for catalogues in the tens of millions. A feed can also leave through any Impex outbound channel (`deliver_through`), an SFTP drop for example.
 
@@ -242,7 +245,7 @@ See [docs/05-search.md](docs/05-search.md).
 
 ## HTTP API
 
-Routes live under `/showroom` with `['api', 'auth:api']` by default (`showroom.routes`): callers sign in through Passport, see [Authentication](#authentication). Keep an auth middleware there if you change it: these routes change the catalog every product depends on.
+Routes live under `/showroom` with `['api', 'auth:api']` by default (`showroom.routes`): callers sign in through Passport, see [Authentication](#authentication). `showroom.routes.middleware` is a list of strings; any other value, a single string such as `'api'` included, falls back to `['api', 'auth:api']`. Keep an auth middleware there if you change it: these routes change the catalog every product depends on.
 
 | Method | Path | |
 |---|---|---|
@@ -281,7 +284,7 @@ Routes live under `/showroom` with `['api', 'auth:api']` by default (`showroom.r
 | `GET` | `/showroom/stats` | Catalog figures: products per status and published, completeness per channel and locale, the review queue, the newest versions |
 | `GET` | `/showroom/search` | Search every record type at once (`q`, `type`, `limit`) |
 | `GET` | `/showroom/settings-summary` | How the API and MCP server are set up: authorization, routes, MCP transports, pagination |
-| `GET` | `/showroom/history` | Audit history, newest first (needs [refactor-circus/keen](https://github.com/Refactor-Circus/Keen) and `showroom.audit.enabled`; `404` without it) |
+| `GET` | `/showroom/history` | Audit history, newest first, served by [refactor-circus/keen](https://github.com/Refactor-Circus/Keen) (`404` while `showroom.audit.enabled` is off); see [History and auditing](#history-and-auditing) |
 
 Product search is page-numbered; other listings are cursor paginated (`cursor`, `per_page`). A broken catalog rule — deleting a non-empty group, adding options to a text attribute — answers `409` with a message. See [docs/09-api.md](docs/09-api.md).
 
@@ -389,11 +392,15 @@ The same operations as the HTTP API, as MCP tools calling the same Actions. The 
 
 Keep an authentication middleware on the web transport. The local server runs as no user, so keep it to local development.
 
-The tools sit behind `search_tools` / `execute_tools`. The catalog is `ShowroomServer::TOOLS`; `show-catalog-stats-tool` and `search-catalog-tool` answer with the same payloads as `GET /showroom/stats` and `GET /showroom/search`. `list-showroom-history-tool` lists the audit history when refactor-circus/keen is installed. See [docs/10-mcp.md](docs/10-mcp.md).
+The tools sit behind `search_tools` / `execute_tools`. The catalog is `ShowroomServer::TOOLS`; `show-catalog-stats-tool` and `search-catalog-tool` answer with the same payloads as `GET /showroom/stats` and `GET /showroom/search`. Keen adds `list-showroom-history-tool`, which lists the audit history, while Showroom audits. See [docs/10-mcp.md](docs/10-mcp.md).
 
 ## Cortex
 
-When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, the MCP server and every tool are registered with it, so Cortex agents can manage the catalog and the server instructions and tool descriptions can be overridden with published versions. Turn it off with `showroom.cortex.enabled`, or offer only some tools with `showroom.cortex.tools`.
+When [`refactor-circus/cortex`](https://github.com/Refactor-Circus/cortex) is installed, Cortex offers Showroom's MCP server and tools itself: Showroom registers nothing with it. Cortex agents can then manage the catalog, and the server instructions and tool descriptions can be overridden with published versions. The `showroom.cortex` keys still apply, read by Cortex: turn it off with `showroom.cortex.enabled`, or offer only some tools with `showroom.cortex.tools`.
+
+## History and auditing
+
+[refactor-circus/keen](https://github.com/Refactor-Circus/Keen) is a dependency: it records every change Showroom makes in its audit log and serves Showroom's history, `GET /showroom/history` (route `showroom.history.index`, under Showroom's prefix and `showroom.routes.middleware`) and the MCP tool `list-showroom-history-tool` on Showroom's server. Reading it needs `showroom.history.view`, and `view` on the record asked about; Showroom hands Keen that rule. Set `showroom.audit.enabled` to `false` (`SHOWROOM_AUDIT_ENABLED=false`) to keep Showroom out of the audit log: Keen then records nothing of Showroom's, the route answers `404` and the tool is not offered.
 
 ## OpenAPI and TypeScript client
 
@@ -457,7 +464,7 @@ Showroom is organised into domain modules under `src/Domains/{Domain}`, namespac
 
 Eloquent models are named for their entity with a `Model` suffix, so a product is `RefactorCircus\Showroom\Domains\Product\Models\ProductModel` and a product model is `RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel`. Cross-domain code lives in `src/Support`; the Impex integration, the MCP server and the queued jobs keep their own top-level folders (`src/Impex`, `src/Mcp`, `src/Jobs`).
 
-Showroom stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share. `ShowroomServiceProvider` extends its `PackageServiceProvider` and describes the package once (`Package::make('showroom', 'RefactorCircus\Showroom')`); requests, MCP tools and the server, the domain providers, the event contracts, `DispatchesModelEvents`, the authorizer and the Cortex integration are Keystone's. `ShowroomException` extends Keystone's `PackageException`. Impex flows, sources and actions and the queued jobs keep their class names because Impex runs and queued payloads store them.
+Showroom stands on [refactor-circus/keystone](https://github.com/Refactor-Circus/Keystone), the runtime the Refactor Circus packages share. `ShowroomServiceProvider` extends its `PackageServiceProvider` and describes the package once (`Package::make('showroom', 'RefactorCircus\Showroom')`); requests, MCP tools and the server, the domain providers, the event contracts, `DispatchesModelEvents` and the authorizer are Keystone's. The audit hooks and the history are Keen's. `ShowroomException` extends Keystone's `PackageException`. Impex flows, sources and actions and the queued jobs keep their class names because Impex runs and queued payloads store them.
 
 ## Commands
 

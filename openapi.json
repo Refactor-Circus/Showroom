@@ -109,7 +109,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `AssetResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -118,7 +118,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/AssetResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -514,7 +514,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `AssociationTypeResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -523,7 +523,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/AssociationTypeResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -802,7 +802,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `AttributeResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -811,7 +811,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/AttributeResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -1065,7 +1065,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `AttributeGroupResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1074,7 +1074,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/AttributeGroupResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -1337,7 +1337,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `AttributeOptionResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1346,7 +1346,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/AttributeOptionResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -1844,7 +1844,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `CatalogSearchResultResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2126,7 +2126,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `CategoryResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2135,7 +2135,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/CategoryResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -2389,7 +2389,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `ChannelResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2398,7 +2398,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/ChannelResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -2663,7 +2663,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `FamilyResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2672,7 +2672,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/FamilyResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -2937,7 +2937,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `FamilyVariantResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2946,7 +2946,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/FamilyVariantResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -3200,7 +3200,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `FlagResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3209,7 +3209,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/FlagResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -3517,7 +3517,7 @@
                                             "properties": {
                                                 "message": {
                                                     "type": "string",
-                                                    "const": "No audit log is installed. Install refactor-circus/keen to record history."
+                                                    "const": "No audit log is available."
                                                 }
                                             },
                                             "required": [
@@ -3676,7 +3676,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `LocaleResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3685,7 +3685,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/LocaleResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -4003,7 +4003,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `OwnerResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4012,7 +4012,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/OwnerResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -4294,7 +4294,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `OwnerTypeResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4303,7 +4303,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/OwnerTypeResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -4813,7 +4813,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `ProductResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4822,16 +4822,12 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/ProductResource"
+                                                "type": "string"
                                             }
-                                        },
-                                        "facets": {
-                                            "type": "string"
                                         }
                                     },
                                     "required": [
-                                        "data",
-                                        "facets"
+                                        "data"
                                     ]
                                 }
                             }
@@ -5160,7 +5156,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `ProductModelResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5169,7 +5165,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/ProductModelResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -5530,7 +5526,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Array of `VersionSummaryResource`",
+                        "description": "Array of items",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5539,7 +5535,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/VersionSummaryResource"
+                                                "type": "string"
                                             }
                                         }
                                     },
@@ -5956,7 +5952,7 @@
                     "attributes": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/AttributeResource"
+                            "type": "string"
                         }
                     },
                     "created_at": {
@@ -5977,6 +5973,7 @@
                     "code",
                     "labels",
                     "sort_order",
+                    "attributes",
                     "created_at",
                     "updated_at"
                 ],
@@ -6078,7 +6075,7 @@
                     "options": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/AttributeOptionResource"
+                            "type": "string"
                         }
                     },
                     "created_at": {
@@ -6104,6 +6101,7 @@
                     "is_scopable",
                     "settings",
                     "sort_order",
+                    "options",
                     "created_at",
                     "updated_at"
                 ],
@@ -6124,46 +6122,6 @@
                     "metric"
                 ],
                 "title": "AttributeType"
-            },
-            "CatalogSearchResultResource": {
-                "type": "object",
-                "properties": {
-                    "type": {
-                        "type": "string",
-                        "enum": [
-                            "products",
-                            "assets",
-                            "categories",
-                            "owners",
-                            "families",
-                            "attributes",
-                            "attribute_groups"
-                        ]
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "code": {
-                        "type": "string"
-                    },
-                    "label": {
-                        "type": "string"
-                    },
-                    "subtitle": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    }
-                },
-                "required": [
-                    "type",
-                    "id",
-                    "code",
-                    "label",
-                    "subtitle"
-                ],
-                "title": "CatalogSearchResultResource"
             },
             "CatalogStatsResource": {
                 "type": "object",
@@ -6406,52 +6364,6 @@
                 ],
                 "title": "ChannelResource"
             },
-            "FamilyAttributeResource": {
-                "type": "object",
-                "properties": {
-                    "attribute": {
-                        "type": "string"
-                    },
-                    "type": {
-                        "type": "string",
-                        "enum": [
-                            "text",
-                            "textarea",
-                            "number",
-                            "decimal",
-                            "boolean",
-                            "date",
-                            "select",
-                            "multiselect",
-                            "price",
-                            "metric"
-                        ]
-                    },
-                    "group": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "is_required": {
-                        "type": "boolean"
-                    },
-                    "required_channels": {
-                        "description": "Null: required on every channel."
-                    },
-                    "sort_order": {
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "attribute",
-                    "type",
-                    "is_required",
-                    "required_channels",
-                    "sort_order"
-                ],
-                "title": "FamilyAttributeResource"
-            },
             "FamilyResource": {
                 "type": "object",
                 "properties": {
@@ -6482,7 +6394,7 @@
                     "attributes": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/FamilyAttributeResource"
+                            "type": "string"
                         }
                     },
                     "created_at": {
@@ -6503,6 +6415,7 @@
                     "code",
                     "labels",
                     "sort_order",
+                    "attributes",
                     "created_at",
                     "updated_at"
                 ],
@@ -7242,30 +7155,73 @@
                         "type": "string"
                     },
                     "status": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "running",
+                            "waiting",
+                            "rolling_back",
+                            "completed",
+                            "failed",
+                            "cancelled"
+                        ]
                     },
                     "trigger": {
-                        "type": "string"
+                        "type": "string",
+                        "enum": [
+                            "api",
+                            "mcp",
+                            "command",
+                            "schedule",
+                            "channel",
+                            "code",
+                            "child"
+                        ]
                     },
                     "version": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "idempotency_key": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "tags": {
-                        "type": "string"
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {
+                            "type": "string"
+                        }
                     },
                     "error": {
-                        "type": "string"
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "additionalProperties": {}
                     },
                     "parent_run_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "close_policy": {
                         "type": [
                             "string",
                             "null"
+                        ],
+                        "enum": [
+                            "abandon",
+                            "cancel",
+                            "fail",
+                            null
                         ]
                     },
                     "expires_at": {
@@ -7275,10 +7231,16 @@
                         ]
                     },
                     "owners": {
-                        "type": "string"
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "steps": {
-                        "type": "string"
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "started_at": {
                         "type": [
@@ -9312,77 +9274,6 @@
                 "type": "array",
                 "items": {},
                 "title": "VersionResource"
-            },
-            "VersionSummaryResource": {
-                "type": "object",
-                "properties": {
-                    "version": {
-                        "type": "integer"
-                    },
-                    "action": {
-                        "type": "string"
-                    },
-                    "comment": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "author": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "properties": {
-                            "type": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "id": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        },
-                        "required": [
-                            "type",
-                            "id"
-                        ]
-                    },
-                    "changes": {
-                        "anyOf": [
-                            {
-                                "type": "string"
-                            },
-                            {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                },
-                                "minItems": 0,
-                                "maxItems": 0
-                            }
-                        ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    }
-                },
-                "required": [
-                    "version",
-                    "action",
-                    "comment",
-                    "author",
-                    "changes",
-                    "created_at"
-                ],
-                "title": "VersionSummaryResource"
             }
         },
         "responses": {

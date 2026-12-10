@@ -1,6 +1,6 @@
 # HTTP API
 
-Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api', 'auth:api']`: Laravel Passport, see the README's "Authentication"). Disable them with `showroom.routes.enabled`.
+Routes are registered under `showroom.routes.prefix` (default `showroom`) with `showroom.routes.middleware` (default `['api', 'auth:api']`: Laravel Passport, see the README's "Authentication"). The middleware is a list of strings; any other value, a single string such as `'api'` included, falls back to `['api', 'auth:api']`. Disable the routes with `showroom.routes.enabled`.
 
 ## Endpoints
 
@@ -83,6 +83,7 @@ Routes are registered under `showroom.routes.prefix` (default `showroom`) with `
 | `GET` | `/showroom/stats` | `ShowCatalogStatsAction` — status counts, completeness, review queue, newest versions; see [Catalog stats](#catalog-stats) |
 | `GET` | `/showroom/search` | `SearchCatalogAction` — `q`, `type`, `limit`; see [Catalog search](#catalog-search) |
 | `GET` | `/showroom/settings-summary` | `ShowSettingsSummaryAction`; see [Settings summary](#settings-summary) |
+| `GET` | `/showroom/history` | Served by Keen: Showroom's audit history, newest first — `subject_type` with `subject_id`, `action`, `cursor`, `per_page`; see [History](#history) |
 
 Path parameters are codes, except for products and owners. An option is looked up within its attribute.
 
@@ -197,7 +198,13 @@ Anything else answers `422`. With `showroom.authorization` on, only the types th
 }}
 ```
 
-It describes host configuration, so it has no MCP tool.
+It describes host configuration, so it has no MCP tool. `routes.middleware` is reported as the routes run behind it: a list of strings as configured, and `['api', 'auth:api']` for any other value.
+
+## History
+
+refactor-circus/keen, a dependency, records every change Showroom makes and serves its history: `GET /showroom/history` (`showroom.history.index`), in Showroom's route group, under `showroom.routes.prefix` and behind `showroom.routes.middleware`, and the MCP tool `list-showroom-history-tool`. Filter one record's history with `subject_type` and `subject_id` together (one without the other answers `422`), or by `action`; pages come by cursor (`next_cursor`).
+
+Showroom decides who may read it, through `Keen::authorizeHistory('showroom', ...)`: the caller needs `showroom.history.view`, and `view` on the record asked about (`viewAny` on its class once the record is gone). A guest gets `401` and a refused caller `403`. While `showroom.audit.enabled` is `false`, Keen records nothing of Showroom's and the route answers `404`.
 
 ## OpenAPI document
 

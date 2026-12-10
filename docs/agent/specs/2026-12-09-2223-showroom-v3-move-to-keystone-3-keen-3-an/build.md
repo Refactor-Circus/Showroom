@@ -121,3 +121,46 @@ One thing had gone stale: `atrium/types/impex-schema.d.ts` no longer equalled th
 ### What is left
 
 - `atrium/test/assets/support.ts` is still modified and **not committed**, because it is outside this group's file list. The typecheck above ran with it in place. Now that `owners` and `steps` are optional in Impex's `RunResource`, the original `satisfies TransferRun & ImpexSchemas['RunResource']` may typecheck again, so the change may no longer be needed. Someone with that file in scope should either commit it or revert it, then re-run `pnpm typecheck`.
+
+## Group 3 (salvaged)
+
+The build agent for Group 3 ended without a result. No index lock, merge or rebase was in progress.
+
+### What I found
+
+Most of Group 3 was done but uncommitted:
+
+- `DocsTest` had the new cases:
+  - the absent names, with the forbidden strings split so that `ArchTest`'s scan does not count them;
+  - no optional-Impex wording;
+  - the Keen, Cortex, `routes.middleware`, Impex and `transfers.enabled` statements;
+  - CLAUDE.md equal to AGENTS.md, plus the v3 wiring;
+  - the CHANGELOG `[Unreleased]` v3.0.0 entry;
+  - the `UPGRADE.md` heading and its required content.
+- `openapi.json`, `client/src/schema.d.ts` and `client/dist/schema.d.ts` were regenerated, and `dist/atrium/build.json` carried a new hash.
+- README, the five docs pages, the Boost SKILL.md, AGENTS.md and the CHANGELOG `[Unreleased]` section were rewritten for v3. `CLAUDE.md` is a symlink to `AGENTS.md`, so the two files are identical.
+- `UPGRADE.md` did not exist.
+
+### What I committed
+
+- 3.2: I re-ran `composer client:generate`. The output is byte-identical to what the agent left: `openapi.json` sha256 `26772314…`, which matches the client's stamp. `GET /history` (`showroom.history.index`) is still in `openapi.json`. I recomputed the Atrium sources hash the way `AtriumModuleTest` does, and it matches `dist/atrium/build.json` (`3292b4b5…`).
+- 3.3: The install steps in README, `docs/01-installation.md`, `docs/12-impex.md` and SKILL.md said `php artisan migrate` creates Impex's tables. That is wrong: Impex 3's provider only publishes its migrations, and Keen's loads its own. They now add `php artisan vendor:publish --tag="impex-migrations"` before `migrate`. The rest of the agent's doc changes are committed as they were.
+- 3.4: I wrote `UPGRADE.md`, "Upgrading to 3.0 from 2.x", in the same shape as Impex's guide. It covers:
+  - requiring Showroom 3 with Keystone, Keen and Impex 3 (and Cortex 3 if used);
+  - Keen's and Impex's migrations, and keeping their providers discovered;
+  - the `showroom.audit.enabled` opt-out;
+  - `showroom.transfers.enabled` and `TransfersDisabledException`;
+  - the history route and tool, now served by Keen, and `route:cache`;
+  - the removed tool class (84 tools);
+  - the Keen audit seams;
+  - Cortex without registration;
+  - `routes.middleware` as a list of strings;
+  - published config (moving `impex.enabled`), and no data upgrade.
+
+  The agent's CHANGELOG entry is committed as it was.
+- Pint passes on `tests/Feature/DocsTest.php`.
+
+### What is left
+
+- 3.5: `composer test` and `vendor/bin/pest` were not run, as the job prompt said. The gate runs them.
+- `atrium/test/assets/support.ts` is still uncommitted (see Group 2 (salvaged)).

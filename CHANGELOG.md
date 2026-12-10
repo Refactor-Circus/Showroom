@@ -2,6 +2,31 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v2.1.0...main)
 
+To be released as v3.0.0, with Keystone 3.0, Keen 3.0, Impex 3.0 and Cortex 3.0.
+
+Showroom moves to the suite's 3.0 split: Keystone keeps only generic helpers, Keen owns auditing and serves every package's history, and Cortex offers every suite package to its agents on its own. Keen and Impex become dependencies, and `showroom.transfers.enabled` switches Impex transfers off. Showroom's routes, MCP tool names and config keys are unchanged, apart from `impex.enabled`, which `transfers.enabled` replaces. See [UPGRADE.md](UPGRADE.md).
+
+### Breaking
+
+- **The suite moves in lockstep.** `refactor-circus/keystone` is required at `^3.0` (it was `^2.1`), and `refactor-circus/cortex`, a development dependency, at `^3.0`. Every suite package an application uses needs its 3.0 release. The branch alias is `3.0.x-dev`.
+- **`refactor-circus/keen` is required** (`^3.0`; it was suggested). Keen records Showroom's changes while `showroom.audit.enabled` is on (the default) and serves Showroom's history, so every host now records Showroom's changes and must run Keen's migrations. Set `showroom.audit.enabled` to `false` to keep Showroom out of the audit log.
+- **`refactor-circus/impex` is required** (`^3.0`; it was a development dependency and a suggestion). Imports, exports, feeds and product webhooks are on in every host unless switched off, and Impex's migrations must run.
+- **`showroom.transfers.enabled` replaces `showroom.impex.enabled`** (`SHOWROOM_TRANSFERS_ENABLED`, on by default). Off, no Transfer route, transfer tool, `showroom:*` flow or product stream is registered. The shipped config drops `impex.enabled`; a published config whose `impex.enabled` is `false` still switches transfers off.
+- **`TransfersDisabledException` replaces `ImpexMissingException`.** `RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException` (still `501`) is thrown when a run is started while transfers are off, with the new `showroom::showroom.transfers_disabled` message; `ImpexMissingException` and the `impex_missing` string are gone. Code that caught the old class, or published translations with `impex_missing`, changes.
+- **`RefactorCircus\Showroom\Mcp\Tools\ListShowroomHistoryTool` is removed**, with its entry in `ShowroomServer::TOOLS`, which now lists 84 tools (it listed 85). Keen adds `list-showroom-history-tool` to Showroom's server itself while Showroom audits, so MCP clients see the same tool name. Code or tests that name the class, or count 85 tools, change.
+- **`showroom.routes.middleware` must be a list of strings.** The routes, Keen's history route and the settings summary read it through Keystone 3's `Package::routeMiddleware()`: any other value, a single string such as `'api'` included, falls back to `['api', 'auth:api']` (Showroom 2 read `'api'` as `['api']`).
+- **The audit seams are Keen's.** The domain providers register their labels on `RefactorCircus\Keen\Audit\AuditHooks`, and the 8 chunk and export-page Transfer events implement `RefactorCircus\Keen\Contracts\UnauditedActionEvent` (both were Keystone 2's, which Keystone 3 no longer has).
+
+### Changed
+
+- Keen serves Showroom's history: `GET /showroom/history` keeps its path, its name (`showroom.history.index`) and its middleware (`showroom.routes.middleware`), and `list-showroom-history-tool` keeps its name. Showroom's rule is unchanged and is now registered with `Keen::authorizeHistory('showroom', …)` from `ShowroomServiceProvider::boot()`: `showroom.history.view`, then `view` on the record asked about (`viewAny` on its class once it is gone). With authorization on, a caller with `showroom.history.view` now gets `200` where 2.x answered `404` without an audit log.
+- The history route answers Keen's `404` texts: `Auditing is turned off for this package.` while `showroom.audit.enabled` is off, and `No audit log is available.` when reading the audit log is switched off (it answered `No audit log is installed. Install refactor-circus/keen to record history.`). `openapi.json` and `@refactor-circus/showroom-client` are regenerated for them, and the Atrium module is rebuilt against the new client.
+- Cortex 3 offers Showroom to its agents on its own: Showroom no longer registers itself with Cortex, and the `showroom.cortex` keys (`enabled`, `server`, `tools`) keep their meaning, read by Cortex. `refactor-circus/cortex` is no longer suggested.
+- The settings summary (`GET /showroom/settings-summary`) reports `routes.middleware` as the routes run behind it, from `Package::routeMiddleware()`.
+- The `routes.middleware`, `audit`, `cortex` and `impex` banners in `config/showroom.php` describe the 3.0 wiring, and a new `transfers` section sits before `impex`. No other key, env variable or default changes.
+- The server instructions say "Unless transfers are switched off" where they said "With Impex installed".
+- `atrium/types/impex-schema.d.ts` is refreshed from Impex 3's client.
+
 ## [v2.1.0](https://github.com/Refactor-Circus/Showroom/compare/v2.0.0...v2.1.0) - 2026-12-09
 
 Showroom v2.1.0 is released with the rest of the suite to match Atrium 2.1, which rebuilt its front end on Nuxt 4 and moved its API to Laravel Passport. Showroom's Atrium module is rebuilt against the Atrium 2.1 SDK, and Showroom's JSON API and MCP web transport now sign in through Passport by default (user decision, 2026-12-04), as Atrium 2.1's page does.

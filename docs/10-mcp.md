@@ -21,7 +21,9 @@ The same operations over MCP as over HTTP. Both surfaces call one Action, so the
 
 With `showroom.authorization.enabled` on (the default), each tool acts as the authenticated user and checks the same policy ability as its HTTP endpoint; a denied call answers `Unauthorized.`.
 
-Every tool declares an output schema. Tools answer with the same resource as the HTTP API, under `data`; deletes answer `{"deleted": true, "code": ...}`. Lists carry their page under `meta`: `meta.next_cursor` (pass it back as `cursor`), or `meta.current_page`, `meta.last_page` and `meta.total` for `list-products-tool`, which also returns `facets`. `list-showroom-history-tool` is offered only while Showroom audits (refactor-circus/keen installed and `showroom.audit.enabled` on).
+Every tool declares an output schema. Tools answer with the same resource as the HTTP API, under `data`; deletes answer `{"deleted": true, "code": ...}`. Lists carry their page under `meta`: `meta.next_cursor` (pass it back as `cursor`), or `meta.current_page`, `meta.last_page` and `meta.total` for `list-products-tool`, which also returns `facets`.
+
+`list-showroom-history-tool` lists Showroom's audit history, newest first, with the same filters and rule as `GET /showroom/history` ([History](09-api.md#history)), and answers `{data, next_cursor}`. Keen, a dependency, adds it to Showroom's server, among the tools behind `search_tools`, while Showroom audits; with `showroom.audit.enabled` `false` it is not offered. It is not in `ShowroomServer::TOOLS`.
 
 ## Tools
 
@@ -101,8 +103,8 @@ The server lists two entry points, `search_tools` and `execute_tools`, and keeps
 | `create-flag-tool` | Define a flag and the kinds of record it applies to |
 | `update-flag-tool` | Labels, `applies_to`, sort order |
 | `delete-flag-tool` | Delete a flag no record carries |
-| `start-import-tool` | Import products from an asset or URL (with refactor-circus/impex) |
-| `start-export-tool` | Export products matching a search to a file asset (with refactor-circus/impex) |
+| `start-import-tool` | Import products from an asset or URL as an Impex run; not offered while `showroom.transfers.enabled` is `false` |
+| `start-export-tool` | Export products matching a search to a file asset as an Impex run; not offered while `showroom.transfers.enabled` is `false` |
 | `show-catalog-stats-tool` | The catalog at a glance: products per status and published, completeness per channel and locale, the review queue, the 8 newest versions; the payload of `GET /showroom/stats` |
 | `search-catalog-tool` | Search products, assets, categories, owners, families, attributes and attribute groups at once (`q`, `type`, `limit`), only the types the caller may list; the payload of `GET /showroom/search` |
 
@@ -112,7 +114,7 @@ Products and owners are addressed by their lookup key: the `product` argument of
 
 The product and owner tools return `slug`, `external_ids` (a `{source: id}` map, `{}` when empty), `external_ids_synced_at` (a `{source: ISO-8601 timestamp|null}` map of when each source last synced its id), `flags` and `effective_flags`. The create and update tools take `external_ids` and `flags`. A flag change needs the `assign` ability, and `slug`, `effective_flags` and `external_ids_synced_at` are refused as read-only. See [Flags](14-flags.md).
 
-The catalog is `ShowroomServer::TOOLS`.
+The catalog is `ShowroomServer::TOOLS`; Keen's `list-showroom-history-tool` joins it on the server while Showroom audits.
 
 `list-products-tool`'s `updated_since` (an ISO 8601 moment) keeps products where anything they show changed at or after it, inherited changes included; see [Search](05-search.md#changed-since).
 
@@ -122,7 +124,7 @@ Product webhooks ([Import, export and feeds](12-impex.md#product-webhooks)) have
 
 ## Cortex
 
-When `refactor-circus/cortex` is installed and loaded, the server is registered with Cortex under `showroom.cortex.server` and every tool joins its tool registry, tagged with the server name. Cortex can then serve published overrides of the server instructions and of each tool's description.
+When `refactor-circus/cortex` is installed, Cortex offers Showroom's MCP server and tools itself; Showroom registers nothing with it. Cortex reads the `showroom.cortex.*` keys: the server is offered under `showroom.cortex.server`, and the tools join its tool registry, tagged `showroom` (Keen's `list-showroom-history-tool` among them while Showroom audits); `showroom.cortex.tools` limits them to the names it lists, and `null` offers all. Cortex can then serve published overrides of the server instructions and of each tool's description. Set `showroom.cortex.enabled` to `false` to keep Showroom out of Cortex.
 
 ```php
 'cortex' => [

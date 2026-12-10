@@ -55,8 +55,8 @@ depends on: 2
 files: openapi.json, client/src/schema.d.ts, client/dist/*, dist/atrium/*, README.md, docs/01-installation.md, docs/09-api.md, docs/10-mcp.md, docs/12-impex.md, docs/13-configuration.md, resources/boost/skills/showroom-development/SKILL.md, CLAUDE.md, AGENTS.md, CHANGELOG.md, UPGRADE.md, tests/Feature/DocsTest.php
 criteria: 10, 11, 12, 13, 14
 
-- [ ] 3.1 Write tests first: `DocsTest` cases for criteria 11 and 12 (absent names, the Keen, Cortex, Impex and `transfers.enabled` statements, the CHANGELOG line, the UPGRADE heading), and a check that CLAUDE.md and AGENTS.md are identical, unless one exists already.
-- [ ] 3.2 Run `composer client:generate` (criterion 10). If `client/src` changed, rebuild the Atrium module so that `dist/atrium/build.json`'s hash matches. If `GET /history` disappears from `openapi.json`, stop and record a decision.
-- [ ] 3.3 Update README, `docs/01-installation.md`, `docs/09-api.md`, `docs/10-mcp.md`, `docs/12-impex.md`, `docs/13-configuration.md`, the Boost SKILL.md and CLAUDE.md/AGENTS.md (criteria 11, 13).
-- [ ] 3.4 Fill CHANGELOG `[Unreleased]` with "To be released as v3.0.0", `### Breaking` and `### Changed`, including Impex required, `transfers.enabled` replacing `impex.enabled`, and `TransfersDisabledException`. Write `UPGRADE.md` as criterion 12 lists.
+- [x] 3.1 Write tests first: `DocsTest` cases for criteria 11 and 12 (absent names, the Keen, Cortex, Impex and `transfers.enabled` statements, the CHANGELOG line, the UPGRADE heading), and a check that CLAUDE.md and AGENTS.md are identical, unless one exists already.
+- [x] 3.2 Run `composer client:generate` (criterion 10). If `client/src` changed, rebuild the Atrium module so that `dist/atrium/build.json`'s hash matches. If `GET /history` disappears from `openapi.json`, stop and record a decision.
+- [x] 3.3 Update README, `docs/01-installation.md`, `docs/09-api.md`, `docs/10-mcp.md`, `docs/12-impex.md`, `docs/13-configuration.md`, the Boost SKILL.md and CLAUDE.md/AGENTS.md (criteria 11, 13).
+- [x] 3.4 Fill CHANGELOG `[Unreleased]` with "To be released as v3.0.0", `### Breaking` and `### Changed`, including Impex required, `transfers.enabled` replacing `impex.enabled`, and `TransfersDisabledException`. Write `UPGRADE.md` as criterion 12 lists.
 - [ ] 3.5 Run `composer test`, then `vendor/bin/pest`. All green.

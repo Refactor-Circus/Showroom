@@ -415,6 +415,186 @@ it('mentions no removed audit trail, History nav item or Impex run link', functi
     expect($offending)->toBe([]);
 });
 
+/**
+ * The README, the guides under docs/ (the agent folder excluded), the Boost
+ * skill, CLAUDE.md and AGENTS.md, by path from the package root.
+ *
+ * @return array<string, string>
+ */
+function showroomDocumentation(): array
+{
+    $files = ['README.md' => showroomReadme()];
+
+    foreach (showroomDocPages() as $page => $text) {
+        $files['docs/'.$page] = $text;
+    }
+
+    foreach (['resources/boost/skills/showroom-development/SKILL.md', 'CLAUDE.md', 'AGENTS.md'] as $path) {
+        $files[$path] = (string) file_get_contents(showroomRoot().'/'.$path);
+    }
+
+    return $files;
+}
+
+/**
+ * The CHANGELOG's Unreleased section: everything under its heading.
+ */
+function showroomUnreleased(): string
+{
+    return str(showroomChangelog())->after('## [Unreleased]')->before("\n## [v")->toString();
+}
+
+function showroomUpgrade(): string
+{
+    $path = showroomRoot().'/UPGRADE.md';
+
+    expect($path)->toBeFile();
+
+    return (string) file_get_contents($path);
+}
+
+/**
+ * Names that Showroom 3 removed. Some are split, because ArchTest's scan for
+ * removed APIs also reads tests/ and would count them here.
+ *
+ * @return list<string>
+ */
+function showroomRemovedNames(): array
+{
+    return [
+        'register'.'Cortex',
+        'load'.'HistoryRoutes',
+        'ListShowroom'.'HistoryTool',
+        'Package::audits()',
+        'CortexIntegration',
+        'Keystone\Audit',
+        'Keystone\Contracts\\'.'UnauditedActionEvent',
+    ];
+}
+
+it('names no Keystone 2 audit, history or Cortex API and no optional Impex in the docs', function (): void {
+    $offending = [];
+
+    foreach (showroomDocumentation() as $path => $text) {
+        foreach ([...showroomRemovedNames(), 'composer require refactor-circus/impex'] as $needle) {
+            if (str_contains($text, $needle)) {
+                $offending[] = "{$path}: {$needle}";
+            }
+        }
+
+        if (preg_match('/(when|with) (refactor-circus\/)?impex (is )?installed|impex is optional|needs `?refactor-circus\/impex`?/i', $text, $match) === 1) {
+            $offending[] = "{$path}: {$match[0]}";
+        }
+    }
+
+    expect($offending)->toBe([]);
+});
+
+it('says Keen is a dependency that records Showroom and serves its history route and tool', function (): void {
+    expect(showroomReadmeSection('History and auditing'))
+        ->toContain('refactor-circus/keen')
+        ->toContain('dependency')
+        ->toContain('records')
+        ->toContain('`GET /showroom/history`')
+        ->toContain('`list-showroom-history-tool`')
+        ->toContain('`showroom.audit.enabled`')
+        ->toContain('`false`')
+        ->toContain('audit log');
+
+    expect(showroomDoc('10-mcp.md'))
+        ->toContain('`list-showroom-history-tool`')
+        ->toContain('Keen');
+
+    expect(showroomDoc('13-configuration.md'))
+        ->toMatch('/^\| `audit\.enabled` \| `true` \| .*Keen.*`false` keeps Showroom out of the audit log.* \|$/m');
+});
+
+it('says Cortex offers Showroom itself, still under showroom.cortex', function (): void {
+    foreach ([showroomReadmeSection('Cortex'), str(showroomDoc('10-mcp.md'))->after("\n## Cortex\n")->toString()] as $section) {
+        expect($section)
+            ->toContain('refactor-circus/cortex')
+            ->toContain('offers')
+            ->toContain('itself')
+            ->toContain('`showroom.cortex.enabled`')
+            ->toContain('`showroom.cortex.tools`')
+            ->not->toContain('registered with');
+    }
+});
+
+it('says routes.middleware is a list of strings', function (): void {
+    expect(showroomDoc('13-configuration.md'))
+        ->toMatch('/^\| `routes\.middleware` \| .*list of strings.* \|$/m');
+
+    expect(showroomDoc('09-api.md'))->toContain('list of strings');
+    expect(showroomReadmeSection('HTTP API'))->toContain('list of strings');
+});
+
+it('says Impex is a dependency and showroom.transfers.enabled switches transfers off', function (): void {
+    expect(showroomReadmeSection('Import, export and feeds'))
+        ->toContain('refactor-circus/impex')
+        ->toContain('dependency')
+        ->toContain('`showroom.transfers.enabled`');
+
+    expect(showroomDoc('12-impex.md'))
+        ->toContain('dependency')
+        ->toContain('`showroom.transfers.enabled`')
+        ->toContain('`SHOWROOM_TRANSFERS_ENABLED`')
+        ->toContain('TransfersDisabledException')
+        ->toContain('`501`')
+        ->toContain('webhooks');
+
+    expect(showroomDoc('13-configuration.md'))
+        ->toMatch('/^\| `transfers\.enabled` \| `true` \| .*imports.*exports.*feeds.*webhooks.* \|$/m')
+        ->not->toMatch('/^\| `impex\.enabled` \|/m');
+});
+
+it('describes the v3 wiring in CLAUDE.md and keeps AGENTS.md identical', function (): void {
+    $claude = (string) file_get_contents(showroomRoot().'/CLAUDE.md');
+
+    expect($claude)
+        ->toBe((string) file_get_contents(showroomRoot().'/AGENTS.md'))
+        ->toContain('Keen::authorizeHistory()')
+        ->toContain("Keen::audits('showroom')")
+        ->toContain('`showroom.transfers.enabled`');
+});
+
+it('announces v3.0.0 under Unreleased with its breaking changes and a link to UPGRADE.md', function (): void {
+    expect(showroomUnreleased())
+        ->toContain('To be released as v3.0.0')
+        ->toContain('### Breaking')
+        ->toContain('### Changed')
+        ->toContain('[UPGRADE.md](UPGRADE.md)')
+        ->toContain('refactor-circus/keen')
+        ->toContain('refactor-circus/impex')
+        ->toContain('`showroom.transfers.enabled`')
+        ->toContain('`showroom.impex.enabled`')
+        ->toContain('TransfersDisabledException')
+        ->toContain('ImpexMissing'.'Exception')
+        ->toContain('`list-showroom-history-tool`')
+        ->toContain('`routes.middleware`');
+});
+
+it('has an upgrade guide from 2.x for host applications', function (): void {
+    $guide = str(showroomUpgrade())->after("\n## Upgrading to 3.0 from 2.x\n")->toString();
+
+    expect(showroomUpgrade())->toContain("\n## Upgrading to 3.0 from 2.x\n");
+
+    expect($guide)
+        ->toContain('refactor-circus/showroom:^3.0')
+        ->toContain('Keystone 3')
+        ->toContain('Keen 3')
+        ->toContain('Impex 3')
+        ->toContain('Cortex 3')
+        ->toContain('php artisan migrate')
+        ->toContain('`showroom.audit.enabled`')
+        ->toContain('`showroom.transfers.enabled`')
+        ->toContain('`impex.enabled`')
+        ->toContain('`GET /showroom/history`')
+        ->toContain('`list-showroom-history-tool`')
+        ->toContain('php artisan route:cache')
+        ->toContain('list of strings');
+});
+
 it('explains signing in through Passport under Installation', function (): void {
     expect(showroomReadmeSection('Installation'))
         ->toContain('### Authentication')
