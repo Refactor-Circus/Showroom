@@ -14,6 +14,6 @@ depends on: 1
 files: README.md, docs/09-api.md, docs/10-mcp.md, docs/13-configuration.md, UPGRADE.md, CHANGELOG.md, AGENTS.md, resources/boost/skills/showroom-development/SKILL.md
 criteria: 2, 10
 
-- [ ] 2.1 Check DocsTest's config-page and wording assertions
-- [ ] 2.2 Update docs, upgrade guide, changelog and agent notes
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Check DocsTest's config-page and wording assertions
+- [x] 2.2 Update docs, upgrade guide, changelog and agent notes
+- [x] 2.3 Run composer test:unit; all green
