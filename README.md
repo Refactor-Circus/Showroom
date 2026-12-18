@@ -392,7 +392,7 @@ The same operations as the HTTP API, as MCP tools calling the same Actions. The 
 
 Keep an authentication middleware on the web transport. The local server runs as no user, so keep it to local development.
 
-The tools sit behind `search_tools` / `execute_tools`. The catalog is `ShowroomServer::TOOLS`; `show-catalog-stats-tool` and `search-catalog-tool` answer with the same payloads as `GET /showroom/stats` and `GET /showroom/search`. Keen adds `list-showroom-history-tool`, which lists the audit history, while Showroom audits. See [docs/10-mcp.md](docs/10-mcp.md).
+The tools sit behind `search_tools` / `execute_tools`. The catalog is `ShowroomServer::TOOLS`; `show-catalog-stats-tool` and `search-catalog-tool` answer with the same payloads as `GET /showroom/stats` and `GET /showroom/search`. The server adds Keen's `list-showroom-history-tool`, which lists the audit history, while Showroom audits and `showroom.keen.history.mcp` is on. See [docs/10-mcp.md](docs/10-mcp.md).
 
 ## Cortex
 

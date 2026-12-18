@@ -8,15 +8,15 @@ use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\SearchTools;
 use Laravel\Mcp\Server\Transport\FakeTransporter;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Authorization\Contracts\Permissions;
-use RefactorCircus\Keystone\Mcp\McpHooks;
-use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
 use RefactorCircus\Showroom\Support\Authorization\ShowroomAbilities;
 use RefactorCircus\Showroom\Tests\CortexTestCase;
+use RefactorCircus\Showroom\Tests\HistoryOffTestCase;
 use RefactorCircus\Showroom\Tests\OpenApiTestCase;
 use RefactorCircus\Showroom\Tests\RenamedTablesTestCase;
 use RefactorCircus\Showroom\Tests\TestCase;
@@ -25,6 +25,7 @@ use Workbench\App\Models\User;
 uses(TestCase::class)->in('Feature', 'Unit');
 uses(CortexTestCase::class)->in('Cortex');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
+uses(HistoryOffTestCase::class)->in('Modes/HistoryOff');
 uses(OpenApiTestCase::class)->in('OpenApi');
 
 /**
@@ -62,16 +63,14 @@ function showroomToolSearch(string $query): array
 }
 
 /**
- * `list-showroom-history-tool`, which Keen adds to ShowroomServer while
- * Showroom audits, or null while it adds none. Found by name, so no test
+ * Keen's `list-showroom-history-tool`, which ShowroomServer adds while
+ * Showroom audits and `showroom.keen.history.mcp` is on, or null. Found by name, so no test
  * names Keen's own class.
  */
 function showroomHistoryTool(): ?Tool
 {
-    foreach (app(McpHooks::class)->toolsFor(app(PackageRegistry::class)->get('showroom')) as $tool) {
-        $tool = is_string($tool) ? app($tool) : $tool;
-
-        if ($tool instanceof Tool && $tool->name() === 'list-showroom-history-tool') {
+    foreach (Keen::historyTools('showroom') as $tool) {
+        if ($tool->name() === 'list-showroom-history-tool') {
             return $tool;
         }
     }

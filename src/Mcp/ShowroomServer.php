@@ -10,6 +10,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\ToolSearch;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 use RefactorCircus\Showroom\Domains\Asset\Mcp\Tools\AttachAssetTool;
 use RefactorCircus\Showroom\Domains\Asset\Mcp\Tools\CreateAssetTool;
@@ -129,8 +130,9 @@ final class ShowroomServer extends Server
 {
     /**
      * Every tool the server declares, behind ToolSearch. Cortex, when
-     * installed, offers them itself. Keen adds `list-showroom-history-tool`
-     * to the same search while Showroom audits; it is Keen's, not declared
+     * installed, offers them itself. The context adds Keen's
+     * `list-showroom-history-tool` to the same search while Showroom audits
+     * and `showroom.keen.history.mcp` is on; it is Keen's, not declared
      * here.
      *
      * @var array<int, class-string<Tool>>
@@ -270,19 +272,18 @@ final class ShowroomServer extends Server
     ];
 
     /**
-     * Leave the transfer tools out while transfers are switched off: they
-     * would only answer that they are.
+     * The declared tools behind ToolSearch, decided again for every context:
+     * without the transfer tools while transfers are switched off (they
+     * would only answer that they are), and with Keen's history tool while
+     * Showroom serves it, so building a context twice adds it once.
      */
     public function createContext(): ServerContext
     {
-        if (! app(ImpexIntegration::class)->enabled()) {
-            foreach ($this->tools as $search => $tools) {
-                $this->tools[$search] = array_values(array_filter(
-                    $tools,
-                    fn (string|Tool $tool): bool => ! in_array($tool, self::TRANSFER_TOOLS, true),
-                ));
-            }
-        }
+        $tools = app(ImpexIntegration::class)->enabled()
+            ? self::TOOLS
+            : array_filter(self::TOOLS, fn (string $tool): bool => ! in_array($tool, self::TRANSFER_TOOLS, true));
+
+        $this->tools = [ToolSearch::class => [...$tools, ...Keen::historyTools('showroom')]];
 
         return parent::createContext();
     }
