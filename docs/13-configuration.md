@@ -6,7 +6,7 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 |---|---|---|
 | `routes.enabled` | `true` | Register the HTTP API (`SHOWROOM_ROUTES_ENABLED`) |
 | `routes.prefix` | `showroom` | API path prefix |
-| `routes.middleware` | `['api', 'auth:api']` | API middleware, as a list of strings: Passport's `api` guard by default. Any other value, a single string such as `'api'` included, falls back to `['api', 'auth:api']`. Keen's history route runs behind it too. Replace `auth:api` to use another guard (`['api', 'auth:sanctum']`); always keep an authentication middleware |
+| `routes.middleware` | `['api', 'auth:api']` | API middleware, as a list of strings: Passport's `api` guard by default. Any other value, a single string such as `'api'` included, falls back to `['api', 'auth:api']`. The history route runs behind it too. Replace `auth:api` to use another guard (`['api', 'auth:sanctum']`); always keep an authentication middleware |
 | `mcp.web.enabled` | `true` | Serve MCP over HTTP (`SHOWROOM_MCP_WEB_ENABLED`) |
 | `mcp.web.route` | `mcp/showroom` | MCP web route |
 | `mcp.web.middleware` | `['api', 'auth:api']` | MCP web middleware: Passport's `api` guard by default, like the API |
@@ -15,7 +15,9 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 | `authorization.enabled` | `true` | Check every API and MCP call against `policies` and Showroom's permissions (`SHOWROOM_AUTHORIZATION_ENABLED`). Off, every signed-in caller may do everything; the route middleware still requires a sign-in. A v2.0 config's plain bool `authorization` is still read |
 | `policies` | bundled policies | Model ⇒ policy class used by the Gate; every model has one, and associations, versions, completeness scores and searchable products follow their product's, external ids their product's or owner's. `FlagPolicy`'s `assign` ability decides who may change a product's or owner's flags; see [Flags](14-flags.md) |
 | `tables.*` | `showroom_*` | The table each record lives in, by key (`products`, `product_models`, `categories`, `external_ids`, `flags`, `flag_assignments`, ...). Set before migrating; keys left out keep their default |
-| `audit.enabled` | `true` | Keen, a dependency, records Showroom's changes and serves its history, `GET /showroom/history` and `list-showroom-history-tool` (`SHOWROOM_AUDIT_ENABLED`); `false` keeps Showroom out of the audit log, and the route answers `404` and the tool is not offered |
+| `audit.enabled` | `true` | Keen, a dependency, records Showroom's changes; Showroom serves its history through Keen, `GET /showroom/history` and `list-showroom-history-tool` (`SHOWROOM_AUDIT_ENABLED`); `false` keeps Showroom out of the audit log, and the route answers `404` and the tool is not offered |
+| `keen.history.routes` | `true` | Whether Showroom registers `GET /showroom/history` (`SHOWROOM_KEEN_HISTORY_ROUTES`); only the boolean `true` serves it. Re-run `route:cache` after changing it |
+| `keen.history.mcp` | `true` | Whether the MCP server offers `list-showroom-history-tool` (`SHOWROOM_KEEN_HISTORY_MCP`); only the boolean `true` offers it |
 | `cortex.enabled` | `true` | When refactor-circus/cortex is installed, Cortex offers Showroom's server and tools itself, reading these keys; `false` keeps Showroom out of Cortex (`SHOWROOM_CORTEX_ENABLED`) |
 | `cortex.server` | `showroom` | Server name in Cortex |
 | `cortex.tools` | `null` | Tool names Cortex offers, or `null` for all |
