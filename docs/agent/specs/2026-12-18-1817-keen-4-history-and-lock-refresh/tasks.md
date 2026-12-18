@@ -5,9 +5,9 @@ depends on: none
 files: composer.json, config/showroom.php, src/ShowroomServiceProvider.php, src/Mcp/ShowroomServer.php, phpunit.xml.dist, tests/TestCase.php, tests/Pest.php, tests/HistoryOffTestCase.php, tests/Modes/HistoryOff/HistoryOffTest.php, tests/Feature/Keen/HistoryTest.php, tests/Feature/ComposerTest.php, tests/Cortex/CortexTest.php
 criteria: 1, 3, 4, 5, 6, 7, 8, 9
 
-- [ ] 1.1 Write tests for the flags, the history-off mode, Cortex's tool list, the Keen requirement and the HTTP guard
-- [ ] 1.2 Require Keen ^4.0, refresh the local lock, add the flags, register the route and tool
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests for the flags, the history-off mode, Cortex's tool list, the Keen requirement and the HTTP guard
+- [x] 1.2 Require Keen ^4.0, refresh the local lock, add the flags, register the route and tool
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Docs
 depends on: 1
