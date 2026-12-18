@@ -17,9 +17,10 @@ use RefactorCircus\Showroom\Domains\Attribute\Mcp\Tools\ListAttributesTool;
 use RefactorCircus\Showroom\Mcp\ShowroomServer;
 
 /*
- * Cortex 3 picks Showroom up on its own from Keystone's package registry:
+ * Cortex 4 picks Showroom up on its own from Keystone's package registry:
  * Showroom calls nothing of Cortex's, and `showroom.cortex.*` decides what is
- * offered. Keen, loaded by the base TestCase, adds Showroom's history tool.
+ * offered. Keen, loaded by the base TestCase, gives Showroom's server its
+ * history tool, and Cortex 4 reads it from the server's context.
  * Cortex names each package tool `{key}__{tool}` for its agents (D-008), so
  * Showroom's channel and transfer tools never collide with Impex's or
  * Roster's; `showroom.cortex.tools` and published descriptions use the bare
@@ -53,7 +54,12 @@ it('offers every declared Showroom tool to Cortex agents as showroom__{tool}, ta
         ->and($skipped)->toBe([]);
 });
 
-it('leaves Keen\'s history tool on Showroom\'s own server, out of Cortex', function (): void {
+it('offers agents the history tool Showroom\'s server adds, and not once showroom.keen.history.mcp is off', function (): void {
+    expect(app(ToolRegistry::class)->names())->toContain('showroom__list-showroom-history-tool');
+
+    config()->set('showroom.keen.history.mcp', false);
+    app()->forgetInstance(ToolRegistry::class);
+
     expect(app(ToolRegistry::class)->names())->not->toContain('showroom__list-showroom-history-tool');
 });
 

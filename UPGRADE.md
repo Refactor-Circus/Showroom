@@ -2,11 +2,11 @@
 
 ## Upgrading to 4.0 from 3.x
 
-Showroom 4.0 runs on Keen 4.0, which no longer adds a history route or tool to other packages: Showroom serves its own.
+Showroom 4.0 runs on Keystone 4.0, Keen 4.0 and Impex 4.0. Keen 4 no longer adds a history route or tool to other packages: Showroom serves its own.
 
-1. **Require Keen 4.** `composer require refactor-circus/showroom:^4.0` brings `refactor-circus/keen` `^4.0`; follow Keen's upgrade guide for the host (drop `routes`, `mcp` and `except` from a published `config/keen.php`).
+1. **Upgrade the suite together.** `composer require refactor-circus/showroom:^4.0` brings `refactor-circus/keystone`, `refactor-circus/keen` and `refactor-circus/impex` `^4.0` (with Cortex, require `refactor-circus/cortex:^4.0` too); follow Keen's upgrade guide for the host (drop `routes`, `mcp` and `except` from a published `config/keen.php`).
 2. **History flags.** `GET /showroom/history` (`showroom.history.index`) and `list-showroom-history-tool` keep their path, names and rule and are on by default. Turn either off with `showroom.keen.history.routes` / `showroom.keen.history.mcp` (`SHOWROOM_KEEN_HISTORY_ROUTES`, `SHOWROOM_KEEN_HISTORY_MCP`); only the boolean `true` serves. Add the `keen` section to a published `config/showroom.php`, and re-run `php artisan route:cache`.
-3. **Cortex agents no longer get the history tool.** Cortex pulls `ShowroomServer::TOOLS`; drop `showroom__list-showroom-history-tool` from agents.
+3. **Cortex agents keep the history tool.** Cortex 4 reads the tools `ShowroomServer`'s context serves, so agents see `showroom__list-showroom-history-tool` while `showroom.keen.history.mcp` is on.
 
 ## Upgrading to 3.0 from 2.x
 

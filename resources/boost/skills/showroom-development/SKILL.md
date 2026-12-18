@@ -32,7 +32,7 @@ php artisan migrate
 php artisan vendor:publish --tag="showroom-config"   # when changing config
 ```
 
-Showroom 3 requires `refactor-circus/keystone`, `refactor-circus/keen` and `refactor-circus/impex` (all `^3.0`); Composer installs them and their providers are discovered. `php artisan migrate` creates Keen's tables, and Impex's once `impex-migrations` is published. Keen is a dependency that records every Showroom change in its audit log and serves Showroom's history; `showroom.audit.enabled` `false` keeps Showroom out of the audit log. Impex is a dependency that runs imports, exports, feeds and product webhooks; `showroom.transfers.enabled` `false` switches them off.
+Showroom 4 requires `refactor-circus/keystone`, `refactor-circus/keen` and `refactor-circus/impex` (all `^4.0`); Composer installs them and their providers are discovered. `php artisan migrate` creates Keen's tables, and Impex's once `impex-migrations` is published. Keen is a dependency that records every Showroom change in its audit log and serves Showroom's history; `showroom.audit.enabled` `false` keeps Showroom out of the audit log. Impex is a dependency that runs imports, exports, feeds and product webhooks; `showroom.transfers.enabled` `false` switches them off.
 
 ### 2. Secure the surfaces
 
