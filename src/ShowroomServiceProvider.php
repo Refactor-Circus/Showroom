@@ -25,9 +25,9 @@ class ShowroomServiceProvider extends PackageServiceProvider
     /**
      * Describe Showroom to the shared refactor-circus/keystone runtime. Every base
      * class finds the package through it, and the helpers below read the
-     * `showroom.*` config keys it names. Keen serves Showroom's history and
-     * Cortex offers Showroom to its agents, each on its own; `boot()` tells
-     * Keen who may read the history.
+     * `showroom.*` config keys it names. Showroom serves its history through
+     * Keen, and Cortex offers Showroom to its agents on its own; `boot()`
+     * tells Keen who may read the history.
      */
     protected function definition(): Package
     {
@@ -66,8 +66,11 @@ class ShowroomServiceProvider extends PackageServiceProvider
 
         ShowroomAbilities::define($this->app->make(Abilities::class));
 
-        // Keen serves Showroom's history; Showroom decides who may read it.
+        // Showroom serves its history through Keen and decides who may read it.
         $this->registerHistoryRule();
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('showroom');
+        });
 
         $this->registerPolicies();
 
@@ -96,9 +99,10 @@ class ShowroomServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Hand Keen, which serves Showroom's history (`GET {prefix}/history`,
-     * `list-showroom-history-tool`) while Showroom audits, the rule that
-     * decides who may read it.
+     * Hand Keen the rule that decides who may read Showroom's history, which
+     * Showroom serves through it (`GET {prefix}/history`,
+     * `list-showroom-history-tool`) while Showroom audits and its
+     * `showroom.keen.history.*` flags are on.
      */
     private function registerHistoryRule(): void
     {

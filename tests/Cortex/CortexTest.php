@@ -53,12 +53,7 @@ it('offers every declared Showroom tool to Cortex agents as showroom__{tool}, ta
         ->and($skipped)->toBe([]);
 });
 
-it('offers Keen\'s history tool for Showroom while Showroom audits', function (): void {
-    expect(app(ToolRegistry::class)->names())->toContain('showroom__list-showroom-history-tool');
-
-    config()->set('showroom.audit.enabled', false);
-    app()->forgetInstance(ToolRegistry::class);
-
+it('leaves Keen\'s history tool on Showroom\'s own server, out of Cortex', function (): void {
     expect(app(ToolRegistry::class)->names())->not->toContain('showroom__list-showroom-history-tool');
 });
 

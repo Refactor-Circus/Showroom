@@ -31,11 +31,11 @@ function showroomComposerPackages(string $section): array
  */
 const SHOWROOM_SUITE_REQUIRES = [
     'refactor-circus/impex' => '^3.0',
-    'refactor-circus/keen' => '^3.0',
+    'refactor-circus/keen' => '^4.0',
     'refactor-circus/keystone' => '^3.0',
 ];
 
-it('requires Keystone, Keen and Impex 3 as its suite packages', function (): void {
+it('requires Keystone 3, Keen 4 and Impex 3 as its suite packages', function (): void {
     /** @var array<string, string> $require */
     $require = showroomComposer()['require'];
 
