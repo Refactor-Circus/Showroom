@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/owners/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { acme, brand, downtown, store } from './support'
@@ -67,6 +67,8 @@ describe('showroom.owners', () => {
     expect(downtownRow.text()).toContain('acme')
     expect(wrapper.find('[data-testid="showroom-owners-owner-types"]').attributes('href')).toBe('/showroom/owner-types')
     expect(wrapper.find('[data-testid="showroom-owners-flags"]').attributes('href')).toBe('/showroom/flags')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search and type filters as the endpoint\'s query', async () => {
@@ -78,6 +80,8 @@ describe('showroom.owners', () => {
     await submit(wrapper, 'showroom-owners-filters')
 
     expect(showroomCalls('GET', '/owners').at(-1)?.query).toEqual({ search: 'acme', type: 'brand' })
+
+    await expectAccessible(wrapper)
   })
 
   it('reads the type filter from the route, as the owner type page links to it', async () => {
@@ -97,6 +101,8 @@ describe('showroom.owners', () => {
     await settle()
 
     expect(showroomCalls('GET', '/owners').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates an owner with its code, type, parent and label, then reloads', async () => {
@@ -113,6 +119,8 @@ describe('showroom.owners', () => {
     expect(call?.path).toBe('/owners')
     expect(call?.body).toEqual({ code: 'uptown', type: 'store', parent: 'acme', labels: { en: 'Uptown' } })
     expect(showroomCalls('GET', '/owners')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves out a blank parent and label, so the owner is a root', async () => {
@@ -124,6 +132,8 @@ describe('showroom.owners', () => {
     await submit(wrapper, 'showroom-owner-create-form')
 
     expect(showroomCalls('POST', '/owners')[0]?.body).toEqual({ code: 'globex', type: 'brand' })
+
+    await expectAccessible(wrapper)
   })
 
   it('offers no create form until an owner type exists', async () => {
@@ -133,6 +143,8 @@ describe('showroom.owners', () => {
 
     expect(wrapper.find('[data-testid="showroom-owner-create-form"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="showroom-owners-no-types"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -145,6 +157,8 @@ describe('showroom.owners', () => {
     await submit(wrapper, 'showroom-owner-create-form')
 
     expect(wrapper.text()).toContain('A store cannot sit under a store.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -156,6 +170,8 @@ describe('showroom.owners', () => {
     await submit(wrapper, 'showroom-owner-create-form')
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -165,5 +181,7 @@ describe('showroom.owners', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-owners-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

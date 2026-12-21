@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import SettingsPanel from '../src/components/settings/SettingsPanel.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, mountIntegration, reply, resetPackageApis, type PackageBody } from '@refactor-circus/atrium/testing'
 import fixture from '@refactor-circus/atrium/fixtures/integrations/showroom.json'
 
@@ -62,6 +62,8 @@ describe('the showroom settings panel', () => {
       web_transport: '/mcp/showroom',
       local_transport: 'Off'
     })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows off for what is turned off', async () => {
@@ -80,6 +82,8 @@ describe('the showroom settings panel', () => {
 
     expect(rows(wrapper, 'api')).toMatchObject({ authorization: 'Off', routes_prefix: 'Off' })
     expect(rows(wrapper, 'mcp')).toEqual({ web_transport: 'Off', local_transport: 'showroom' })
+
+    await expectAccessible(wrapper)
   })
 
   it('renders the no-access state on a 403', async () => {
@@ -89,6 +93,8 @@ describe('the showroom settings panel', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-settings-api"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('renders the error card on any other failure', async () => {
@@ -98,5 +104,7 @@ describe('the showroom settings panel', () => {
 
     expect(wrapper.find('[data-testid="atrium-error-card"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

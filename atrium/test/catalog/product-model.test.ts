@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/product-models/[productModel].vue'
 import type { ShowroomFamilyVariant, ShowroomProductModel } from '../../src/components/catalog/catalog'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { bySize, confirmWith, invalid, lookups, mountShowroomPage, ok, oxford, resetShowroomPages, screensApi, shirt, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -86,6 +86,8 @@ describe('showroom.product-model', () => {
     expect(wrapper.find('[data-testid="showroom-product-model-title"]').text()).toBe('oxford')
     expect((wrapper.find('[data-testid="showroom-value-name"]').element as HTMLInputElement).value).toBe('Oxford')
     expect(wrapper.find('[data-testid="showroom-variant-product-oxford-s"]').attributes('href')).toBe('/showroom/products?search=oxford-s')
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the owner, own categories and the level\'s values, then reloads', async () => {
@@ -105,6 +107,8 @@ describe('showroom.product-model', () => {
       values: { name: [{ locale: 'en', scope: null, data: 'Oxford classic' }] }
     })
     expect(showroomCalls('GET', '/product-models/{productModel}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -115,6 +119,8 @@ describe('showroom.product-model', () => {
 
     expect(wrapper.find('[data-testid="showroom-value-error-name"]').text()).toBe('The name is required.')
     expect(wrapper.text()).toContain('The owner is unknown.')
+
+    await expectAccessible(wrapper)
   })
 
   it('makes a variant product with the model as parent and its axis values, then reloads', async () => {
@@ -130,6 +136,8 @@ describe('showroom.product-model', () => {
     const [call] = showroomCalls('POST', '/products')
     expect(call?.body).toEqual({ identifier: 'oxford-m', parent: 'oxford', values: { size: [{ locale: null, scope: null, data: 'm' }] } })
     expect(showroomCalls('GET', '/product-models/{productModel}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('makes a sub-model on a model above the last level', async () => {
@@ -144,6 +152,8 @@ describe('showroom.product-model', () => {
     await settle()
 
     expect(showroomCalls('POST', '/product-models')[0]?.body).toEqual({ code: 'oxford-tall-red', parent: 'oxford-tall', values: { color: [{ locale: null, scope: null, data: 'red' }] } })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new variant', async () => {
@@ -156,6 +166,8 @@ describe('showroom.product-model', () => {
     await settle()
 
     expect(wrapper.find('[data-axis="size"]').text()).toContain('This size is taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('links an uploaded asset to the model', async () => {
@@ -172,6 +184,33 @@ describe('showroom.product-model', () => {
     await settle()
 
     expect(showroomCalls('POST', '/assets/{asset}/links')[0]?.body).toEqual({ type: 'product_model', target: 'oxford', role: 'image' })
+
+    await expectAccessible(wrapper)
+  })
+
+  it('lists plain and quantified associations of both kinds, each a link named by its target', async () => {
+    showroomWith({
+      'GET /product-models/{productModel}': ok({
+        data: {
+          ...oxford,
+          associations: { related: { products: ['shirt-2'], product_models: ['oxford-tall'] } },
+          quantified_associations: { bundle: { products: [{ identifier: 'shirt-3', quantity: 2 }], product_models: [{ identifier: 'oxford-slim', quantity: 1 }] } }
+        }
+      })
+    })
+
+    const wrapper = await mountShowroomPage(Page, PATH)
+
+    const links = wrapper.findAll('[data-testid="showroom-associations"] li a')
+    expect(links.map(link => [link.text(), link.attributes('href')])).toEqual([
+      ['shirt-2', '/showroom/products?search=shirt-2'],
+      ['oxford-tall', '/showroom/product-models/oxford-tall'],
+      ['shirt-3', '/showroom/products?search=shirt-3'],
+      ['oxford-slim', '/showroom/product-models/oxford-slim']
+    ])
+    expect(wrapper.find('[data-testid="showroom-association-bundle-shirt-3"]').text()).toContain('× 2')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds an association through the model\'s update', async () => {
@@ -184,6 +223,8 @@ describe('showroom.product-model', () => {
     await settle()
 
     expect(showroomCalls('PATCH', '/product-models/{productModel}')[0]?.body).toEqual({ associations: { related: { products: ['shirt-1'], product_models: [] } } })
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the model once confirmed, then returns to the list', async () => {
@@ -196,6 +237,8 @@ describe('showroom.product-model', () => {
 
     expect(showroomCalls('DELETE', '/product-models/{productModel}')[0]?.path).toBe('/product-models/oxford')
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/product-models'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -207,6 +250,8 @@ describe('showroom.product-model', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/product-models/{productModel}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -216,6 +261,8 @@ describe('showroom.product-model', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -225,6 +272,8 @@ describe('showroom.product-model', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-product-model-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -233,5 +282,7 @@ describe('showroom.product-model', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

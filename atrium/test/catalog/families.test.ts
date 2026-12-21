@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/families/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, shirts, shoes, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -50,6 +50,8 @@ describe('showroom.families', () => {
     expect(tableRow(wrapper, 'showroom-family-row-shirts').find('a').attributes('href')).toBe('/showroom/families/shirts')
     expect(tableRow(wrapper, 'showroom-family-row-shirts').text()).toContain('Shirts')
     expect(tableRow(wrapper, 'showroom-family-row-shirts').text()).toContain('name')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search as the endpoint\'s query, and pages with its cursor', async () => {
@@ -68,6 +70,8 @@ describe('showroom.families', () => {
     await settle()
 
     expect(showroomCalls('GET', '/families').at(-1)?.query).toEqual({ search: 'shi', cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a family with its code, label and sort order, then reloads', async () => {
@@ -84,6 +88,8 @@ describe('showroom.families', () => {
     expect(call?.path).toBe('/families')
     expect(call?.body).toEqual({ code: 'hats', labels: { en: 'Hats' }, sort_order: 4 })
     expect(showroomCalls('GET', '/families')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves the labels out when none is typed', async () => {
@@ -95,6 +101,8 @@ describe('showroom.families', () => {
     await settle()
 
     expect(showroomCalls('POST', '/families')[0]?.body).toEqual({ code: 'hats', sort_order: 0 })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -106,6 +114,8 @@ describe('showroom.families', () => {
     await settle()
 
     expect(wrapper.text()).toContain('The code format is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -117,6 +127,8 @@ describe('showroom.families', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -126,5 +138,7 @@ describe('showroom.families', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-families-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/attribute-groups/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { looks, specs } from './support'
@@ -73,6 +73,8 @@ describe('showroom.attribute-groups', () => {
     expect(row.text()).toContain('Looks')
     expect(row.text()).toContain('1')
     expect(row.text()).toContain('2')
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -84,6 +86,8 @@ describe('showroom.attribute-groups', () => {
     await settle()
 
     expect(showroomCalls('GET', '/attribute-groups').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a group with its code, label and sort order, then reloads', async () => {
@@ -96,6 +100,8 @@ describe('showroom.attribute-groups', () => {
     expect(call?.path).toBe('/attribute-groups')
     expect(call?.body).toEqual({ code: 'care', labels: { en: 'Care' }, sort_order: 5 })
     expect(showroomCalls('GET', '/attribute-groups')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves the labels out when none is typed, and sends v1\'s sort order of 0', async () => {
@@ -105,6 +111,8 @@ describe('showroom.attribute-groups', () => {
     await create(wrapper, 'care')
 
     expect(showroomCalls('POST', '/attribute-groups')[0]?.body).toEqual({ code: 'care', sort_order: 0 })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -114,6 +122,8 @@ describe('showroom.attribute-groups', () => {
     await create(wrapper, 'looks')
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -123,6 +133,8 @@ describe('showroom.attribute-groups', () => {
     await create(wrapper, 'care')
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -132,5 +144,7 @@ describe('showroom.attribute-groups', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-attribute-groups-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

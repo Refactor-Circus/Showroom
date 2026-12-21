@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/association-types/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { bundle, related } from './support'
@@ -66,6 +66,8 @@ describe('showroom.association-types', () => {
     expect(row.text()).toContain('Two-way')
     expect(row.text()).toContain('4')
     expect(tableRow(wrapper, 'showroom-association-type-row-bundle').text()).toContain('Quantified')
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -77,6 +79,8 @@ describe('showroom.association-types', () => {
     await settle()
 
     expect(showroomCalls('GET', '/association-types').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a type with its code, label and switches, then reloads', async () => {
@@ -92,6 +96,8 @@ describe('showroom.association-types', () => {
     expect(call?.path).toBe('/association-types')
     expect(call?.body).toEqual({ code: 'kit', labels: { en: 'Kit' }, is_two_way: false, is_quantified: true })
     expect(showroomCalls('GET', '/association-types')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves the labels out when none is typed', async () => {
@@ -103,6 +109,8 @@ describe('showroom.association-types', () => {
     await submit(wrapper)
 
     expect(showroomCalls('POST', '/association-types')[0]?.body).toEqual({ code: 'compatible', is_two_way: true, is_quantified: false })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -113,6 +121,8 @@ describe('showroom.association-types', () => {
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes a type once confirmed, then reloads', async () => {
@@ -128,6 +138,8 @@ describe('showroom.association-types', () => {
     expect(call?.path).toBe('/association-types/bundle')
     expect(call?.body).toBeUndefined()
     expect(showroomCalls('GET', '/association-types')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -139,6 +151,8 @@ describe('showroom.association-types', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/association-types/{associationType}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -150,6 +164,8 @@ describe('showroom.association-types', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -159,5 +175,7 @@ describe('showroom.association-types', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-association-types-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

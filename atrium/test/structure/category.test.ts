@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/categories/[category].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { master, oxfords, shirts, tops } from './support'
@@ -76,6 +76,8 @@ describe('showroom.category', () => {
     expect(chain.findAll('a').map(link => link.attributes('href'))).toEqual(['/showroom/categories', '/showroom/categories/master'])
     expect(chain.text()).toContain('Master')
     expect(chain.text()).toContain('Tops')
+
+    await expectAccessible(wrapper)
   })
 
   it('draws the branch as a tree, each child under its parent', async () => {
@@ -86,6 +88,8 @@ describe('showroom.category', () => {
 
     expect(branch.find('a').attributes('href')).toBe('/showroom/categories/shirts')
     expect(branch.find('[data-testid="showroom-branch-oxfords"]').text()).toContain('Oxfords')
+
+    await expectAccessible(wrapper)
   })
 
   it('follows the branch\'s cursor until every page is loaded', async () => {
@@ -102,6 +106,8 @@ describe('showroom.category', () => {
       { under: 'tops', per_page: '100', cursor: 'page-2' }
     ])
     expect(wrapper.find('[data-testid="showroom-branch-shirts"] [data-testid="showroom-branch-oxfords"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the empty state for a category with nothing beneath it', async () => {
@@ -110,6 +116,8 @@ describe('showroom.category', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-branch-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('links to the products filed in it, and counts what is filed here', async () => {
@@ -119,6 +127,8 @@ describe('showroom.category', () => {
 
     expect(wrapper.find('[data-testid="showroom-category-products"]').attributes('href')).toBe('/showroom/products?category=tops')
     expect(wrapper.find('[data-testid="showroom-category-counts"]').text()).toContain('3 product(s) and 1 product model(s)')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds a child with its code, label and sort order under this category, then reloads', async () => {
@@ -134,6 +144,8 @@ describe('showroom.category', () => {
     expect(call?.path).toBe('/categories')
     expect(call?.body).toEqual({ code: 'blouses', parent: 'tops', labels: { en: 'Blouses' }, sort_order: 3 })
     expect(showroomCalls('GET', '/categories/{category}').filter(entry => entry.path === '/categories/tops')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new child', async () => {
@@ -144,6 +156,8 @@ describe('showroom.category', () => {
     await submit(wrapper, 'showroom-child-create-form')
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels, sort order and parent, then reloads', async () => {
@@ -160,6 +174,8 @@ describe('showroom.category', () => {
     const [call] = showroomCalls('PATCH', '/categories/{category}')
     expect(call?.path).toBe('/categories/tops')
     expect(call?.body).toEqual({ labels: { en: 'Upper wear', fr: 'Hauts' }, sort_order: 6, parent: 'web_tree' })
+
+    await expectAccessible(wrapper)
   })
 
   it('makes it a tree of its own when the parent is emptied', async () => {
@@ -170,6 +186,8 @@ describe('showroom.category', () => {
     await submit(wrapper, 'showroom-category-form')
 
     expect(showroomCalls('PATCH', '/categories/{category}')[0]?.body).toMatchObject({ parent: null })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -180,6 +198,8 @@ describe('showroom.category', () => {
     await submit(wrapper, 'showroom-category-form')
 
     expect(wrapper.text()).toContain('A category cannot move beneath itself.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the category once confirmed, then returns to the trees', async () => {
@@ -194,6 +214,8 @@ describe('showroom.category', () => {
     expect(call?.path).toBe('/categories/tops')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/categories'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -205,6 +227,8 @@ describe('showroom.category', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/categories/{category}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -214,6 +238,8 @@ describe('showroom.category', () => {
     await submit(wrapper, 'showroom-category-form')
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -223,6 +249,8 @@ describe('showroom.category', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-category-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -231,5 +259,7 @@ describe('showroom.category', () => {
     const wrapper = await mountShowroomPage(Page, '/showroom/categories/missing')
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

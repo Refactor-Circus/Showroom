@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/channels/[channel].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { english, french, german, master, web, webshop } from './support'
@@ -71,6 +71,8 @@ describe('showroom.channel', () => {
     expect(checked(wrapper, 'showroom-channel-locale-de')).toBe(false)
     expect((wrapper.find('[data-testid="showroom-channel-currencies"]').element as HTMLInputElement).value).toBe('USD, EUR')
     expect(fieldValue(wrapper, 'showroom-channel-tree')).toBe('master')
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels, locales, currencies and tree, then reloads', async () => {
@@ -88,6 +90,8 @@ describe('showroom.channel', () => {
     expect(call?.path).toBe('/channels/webshop')
     expect(call?.body).toEqual({ labels: { en: 'Web store', fr: 'Boutique' }, locales: ['en', 'de'], currencies: ['GBP'], category_tree: 'web_tree' })
     expect(showroomCalls('GET', '/channels/{channel}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends no tree when none is chosen', async () => {
@@ -98,6 +102,8 @@ describe('showroom.channel', () => {
     await save(wrapper)
 
     expect(showroomCalls('PATCH', '/channels/{channel}')[0]?.body).toMatchObject({ category_tree: null })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -108,6 +114,8 @@ describe('showroom.channel', () => {
     await save(wrapper)
 
     expect(wrapper.text()).toContain('The currencies.0 field format is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the channel once confirmed, then returns to the list', async () => {
@@ -122,6 +130,8 @@ describe('showroom.channel', () => {
     expect(call?.path).toBe('/channels/webshop')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/channels'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -133,6 +143,8 @@ describe('showroom.channel', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/channels/{channel}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -142,6 +154,8 @@ describe('showroom.channel', () => {
     await save(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -151,6 +165,8 @@ describe('showroom.channel', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-channel-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -159,5 +175,7 @@ describe('showroom.channel', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

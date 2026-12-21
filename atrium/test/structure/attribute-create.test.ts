@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/attributes/create.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { color, looks, specs } from './support'
@@ -65,6 +65,8 @@ describe('showroom.attribute-create', () => {
     expect(types).toEqual([null, 'text', 'textarea', 'number', 'decimal', 'boolean', 'date', 'select', 'multiselect', 'price', 'metric'])
     expect(groups).toEqual([null, 'looks', 'specs'])
     expect(api).toHaveBeenCalledWith('/screens/showroom.attribute-create', expect.anything())
+
+    await expectAccessible(wrapper)
   })
 
   it('creates the attribute with every field, then opens it', async () => {
@@ -93,6 +95,8 @@ describe('showroom.attribute-create', () => {
       sort_order: 7
     })
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/attributes/material'))
+
+    await expectAccessible(wrapper)
   })
 
   it('sends no group, no labels, empty settings and sort order 0 when left blank', async () => {
@@ -112,6 +116,8 @@ describe('showroom.attribute-create', () => {
       settings: {},
       sort_order: 0
     })
+
+    await expectAccessible(wrapper)
   })
 
   it('refuses settings that are not a JSON object, without calling Showroom', async () => {
@@ -124,6 +130,8 @@ describe('showroom.attribute-create', () => {
 
     expect(showroomCalls('POST', '/attributes')).toHaveLength(0)
     expect(wrapper.text()).toContain('Settings must be a JSON object.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422', async () => {
@@ -135,6 +143,8 @@ describe('showroom.attribute-create', () => {
 
     expect(wrapper.text()).toContain('The code has already been taken.')
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -146,5 +156,7 @@ describe('showroom.attribute-create', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 })

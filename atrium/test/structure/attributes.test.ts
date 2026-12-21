@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/attributes/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { color, looks, name, specs } from './support'
@@ -64,6 +64,8 @@ describe('showroom.attributes', () => {
     expect(row.text()).toContain('Scopable')
     expect(tableRow(wrapper, 'showroom-attribute-row-name').text()).toContain('Unique')
     expect(wrapper.find('[data-testid="showroom-attribute-new"]').attributes('href')).toBe('/showroom/attributes/create')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search, type and group as the endpoint\'s query, and pages with its cursor', async () => {
@@ -82,6 +84,8 @@ describe('showroom.attributes', () => {
     await reloaded()
 
     expect(showroomCalls('GET', '/attributes').at(-1)?.query).toEqual({ search: 'col', type: 'select', group: 'looks', cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('reads the filters from the URL, and clears them', async () => {
@@ -96,6 +100,8 @@ describe('showroom.attributes', () => {
     await reloaded()
 
     expect(showroomCalls('GET', '/attributes').at(-1)?.query).toEqual({})
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the empty state when nothing matches', async () => {
@@ -104,6 +110,8 @@ describe('showroom.attributes', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-attributes-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -113,5 +121,7 @@ describe('showroom.attributes', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-attributes-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

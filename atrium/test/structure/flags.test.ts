@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/flags/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { clearance, restricted } from './support'
@@ -65,6 +65,8 @@ describe('showroom.flags', () => {
     expect(row.text()).toContain('Products')
     expect(row.text()).toContain('Owners')
     expect(tableRow(wrapper, 'showroom-flag-row-restricted').text()).not.toContain('Owners')
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -76,6 +78,8 @@ describe('showroom.flags', () => {
     await settle()
 
     expect(showroomCalls('GET', '/flags').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a flag with its code, label, subjects and sort order, then reloads', async () => {
@@ -92,6 +96,8 @@ describe('showroom.flags', () => {
     expect(call?.path).toBe('/flags')
     expect(call?.body).toEqual({ code: 'pricing_only', labels: { en: 'Pricing only' }, applies_to: ['product'], sort_order: 5 })
     expect(showroomCalls('GET', '/flags')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('applies a new flag to both subjects, and leaves the labels and sort order out, by default', async () => {
@@ -102,6 +108,8 @@ describe('showroom.flags', () => {
     await submit(wrapper)
 
     expect(showroomCalls('POST', '/flags')[0]?.body).toEqual({ code: 'eco', applies_to: ['product', 'owner'] })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -115,6 +123,8 @@ describe('showroom.flags', () => {
 
     expect(showroomCalls('POST', '/flags')[0]?.body).toMatchObject({ applies_to: [] })
     expect(wrapper.text()).toContain('The applies to field is required.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -125,6 +135,8 @@ describe('showroom.flags', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -134,5 +146,7 @@ describe('showroom.flags', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-flags-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

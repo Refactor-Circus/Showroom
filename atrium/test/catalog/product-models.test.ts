@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/product-models/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, lookups, mountShowroomPage, ok, oxford, resetShowroomPages, screensApi, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -51,6 +51,8 @@ describe('showroom.product-models', () => {
     expect(api).toHaveBeenCalledWith('/screens/showroom.product-models', expect.anything())
     expect(tableRow(wrapper, 'showroom-product-model-row-oxford').find('a').attributes('href')).toBe('/showroom/product-models/oxford')
     expect(tableRow(wrapper, 'showroom-product-model-row-oxford').text()).toContain('shirts_by_size')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search and family variant filters as the endpoint\'s query', async () => {
@@ -64,6 +66,8 @@ describe('showroom.product-models', () => {
     await settle()
 
     expect(showroomCalls('GET', '/product-models').at(-1)?.query).toEqual({ search: 'ox', family_variant: 'shirts_by_size' })
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -76,6 +80,8 @@ describe('showroom.product-models', () => {
 
     expect(useRouter().currentRoute.value.query).toEqual({ cursor: 'next-cursor' })
     expect(showroomCalls('GET', '/product-models').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a root model with its code and family variant, then reloads', async () => {
@@ -91,6 +97,8 @@ describe('showroom.product-models', () => {
     expect(call?.path).toBe('/product-models')
     expect(call?.body).toEqual({ code: 'oxford', family_variant: 'shirts_by_size' })
     expect(showroomCalls('GET', '/product-models')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -103,6 +111,8 @@ describe('showroom.product-models', () => {
     await settle()
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -114,6 +124,8 @@ describe('showroom.product-models', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -123,5 +135,7 @@ describe('showroom.product-models', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-product-models-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

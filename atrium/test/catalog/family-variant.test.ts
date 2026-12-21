@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/family-variants/[familyVariant].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { bySize, confirmWith, cursorPage, mountShowroomPage, ok, oxford, resetShowroomPages, screensApi, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -56,6 +56,8 @@ describe('showroom.family-variant', () => {
     expect(tableRow(wrapper, 'showroom-level-1').text()).toContain('color')
     expect(wrapper.find('[data-testid="showroom-family-variant-family"]').attributes('href')).toBe('/showroom/families/shirts')
     expect(wrapper.find('[data-testid="showroom-family-variant-model-oxford"]').attributes('href')).toBe('/showroom/product-models/oxford')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the variant once confirmed, then returns to its family', async () => {
@@ -70,6 +72,8 @@ describe('showroom.family-variant', () => {
     expect(call?.path).toBe('/family-variants/shirts_by_size')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/families/shirts'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -81,6 +85,8 @@ describe('showroom.family-variant', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/family-variants/{familyVariant}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when delete is refused', async () => {
@@ -93,6 +99,8 @@ describe('showroom.family-variant', () => {
 
     expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('The family variant has product models.')
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when delete answers 403', async () => {
@@ -104,6 +112,8 @@ describe('showroom.family-variant', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -113,6 +123,8 @@ describe('showroom.family-variant', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-family-variant-levels"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -121,5 +133,7 @@ describe('showroom.family-variant', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

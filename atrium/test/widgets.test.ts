@@ -4,7 +4,7 @@ import CompletenessWidget from '../src/components/widgets/CompletenessWidget.vue
 import ProductStatusWidget from '../src/components/widgets/ProductStatusWidget.vue'
 import RecentChangesWidget from '../src/components/widgets/RecentChangesWidget.vue'
 import ReviewQueueWidget from '../src/components/widgets/ReviewQueueWidget.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, mountIntegration, reply, resetPackageApis, type PackageBody } from '@refactor-circus/atrium/testing'
 import fixture from '@refactor-circus/atrium/fixtures/integrations/showroom.json'
 
@@ -177,6 +177,8 @@ describe('showroom.product-status', () => {
       '/showroom/products?status=archived',
       '/showroom/products?published=1'
     ])
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -191,6 +193,8 @@ describe('showroom.completeness', () => {
     expect(rows[0]!.find('[data-testid="showroom-completeness-average"]').text()).toBe('81%')
     expect(rows[0]!.text()).toContain('8 of 12 complete')
     expect(decodeURIComponent(rows[0]!.find('a').attributes('href') ?? '')).toBe('/showroom/products?complete[scope]=web&complete[locale]=en_US&complete[min]=100')
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when no scores exist yet', async () => {
@@ -199,6 +203,8 @@ describe('showroom.completeness', () => {
     const wrapper = await mount(CompletenessWidget, 'showroom.completeness')
 
     expect(wrapper.find('[data-testid="showroom-completeness-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -213,6 +219,8 @@ describe('showroom.review-queue', () => {
     expect(products[0]!.find('a').attributes('href')).toBe('/showroom/products/01JPRODUCT00000000000000A1')
     expect(wrapper.find('[data-testid="showroom-review-queue-total"]').text()).toBe('2 waiting')
     expect(wrapper.find('[data-testid="showroom-review-queue-total"]').attributes('href')).toBe('/showroom/products?status=in_review')
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when nothing waits', async () => {
@@ -221,6 +229,8 @@ describe('showroom.review-queue', () => {
     const wrapper = await mount(ReviewQueueWidget, 'showroom.review-queue')
 
     expect(wrapper.find('[data-testid="showroom-review-queue-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -236,6 +246,8 @@ describe('showroom.recent-changes', () => {
     expect(changes[0]!.text()).toContain('by 5')
     expect(changes[1]!.find('a').attributes('href')).toBe('/showroom/product-models/TSHIRT')
     expect(changes[2]!.find('a').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when there are none', async () => {
@@ -244,5 +256,7 @@ describe('showroom.recent-changes', () => {
     const wrapper = await mount(RecentChangesWidget, 'showroom.recent-changes')
 
     expect(wrapper.find('[data-testid="showroom-recent-changes-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

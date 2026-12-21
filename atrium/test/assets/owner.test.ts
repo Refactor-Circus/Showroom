@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/owners/[owner].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { acmeShown, brand, downtownShown, eco, pickFile, premium, sale, store } from './support'
@@ -77,6 +77,8 @@ describe('showroom.owner', () => {
     expect(hasField(wrapper, 'showroom-flag-premium')).toBe(true)
     expect(hasField(wrapper, 'showroom-flag-sale')).toBe(false)
     expect(fieldValue(wrapper, 'showroom-flag-eco')).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the chain from the root, each ancestor linking to the owner list searched for it', async () => {
@@ -88,6 +90,8 @@ describe('showroom.owner', () => {
     expect(chain.find('a').attributes('href')).toBe('/showroom/owners?search=acme')
     expect(chain.text()).toContain('downtown')
     expect(chain.findAll('a')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels, parent, enabled, external ids and flags, then reloads', async () => {
@@ -111,6 +115,8 @@ describe('showroom.owner', () => {
       flags: ['eco', 'premium']
     })
     expect(showroomCalls('GET', '/owners/{owner}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends a blank parent as null, which makes the owner a root', async () => {
@@ -121,6 +127,8 @@ describe('showroom.owner', () => {
     await submit(wrapper, 'showroom-owner-form')
 
     expect(showroomCalls('PATCH', '/owners/{owner}')[0]?.body).toMatchObject({ parent: null })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -131,6 +139,8 @@ describe('showroom.owner', () => {
     await submit(wrapper, 'showroom-owner-form')
 
     expect(wrapper.text()).toContain('An owner cannot move under its own descendant.')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds a child owner under it, then reloads', async () => {
@@ -143,6 +153,8 @@ describe('showroom.owner', () => {
 
     expect(showroomCalls('POST', '/owners')[0]?.body).toEqual({ code: 'uptown', type: 'store', parent: 'acme' })
     expect(showroomCalls('GET', '/owners/{owner}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on adding a child', async () => {
@@ -154,6 +166,8 @@ describe('showroom.owner', () => {
     await submit(wrapper, 'showroom-owner-child-form')
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('uploads an asset and links it to the owner by its code', async () => {
@@ -168,6 +182,8 @@ describe('showroom.owner', () => {
     const [link] = showroomCalls('POST', '/assets/{asset}/links')
     expect(link?.path).toBe('/assets/logo-2/links')
     expect(link?.body).toEqual({ type: 'owner', target: 'acme', role: 'logo' })
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the owner once confirmed, then returns to the list', async () => {
@@ -180,6 +196,8 @@ describe('showroom.owner', () => {
 
     expect(showroomCalls('DELETE', '/owners/{owner}')[0]?.path).toBe('/owners/01JOWNERACME')
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/owners'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -191,6 +209,8 @@ describe('showroom.owner', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/owners/{owner}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when a delete is refused with a 409', async () => {
@@ -202,6 +222,8 @@ describe('showroom.owner', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('The owner still has children.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -211,6 +233,8 @@ describe('showroom.owner', () => {
     await submit(wrapper, 'showroom-owner-form')
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -220,6 +244,8 @@ describe('showroom.owner', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-owner-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -228,5 +254,7 @@ describe('showroom.owner', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

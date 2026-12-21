@@ -281,11 +281,13 @@ var k = {
 											size: "sm",
 											class: "w-40",
 											placeholder: T(B)("showroom.catalog.families.required_channels_hint"),
+											"aria-label": T(B)("showroom.catalog.families.required_channels"),
 											"data-testid": `showroom-family-channels-${e.attribute}`
 										}, null, 8, [
 											"modelValue",
 											"onUpdate:modelValue",
 											"placeholder",
+											"aria-label",
 											"data-testid"
 										])]),
 										"sort_order-cell": D(({ row: { original: e } }) => [v(o, {
@@ -295,10 +297,12 @@ var k = {
 											min: "0",
 											size: "sm",
 											class: "w-20",
+											"aria-label": T(B)("showroom.catalog.fields.sort_order"),
 											"data-testid": `showroom-family-sort-${e.attribute}`
 										}, null, 8, [
 											"modelValue",
 											"onUpdate:modelValue",
+											"aria-label",
 											"data-testid"
 										])]),
 										"remove-cell": D(({ row: { original: e } }) => [v(x, {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/owner-types/[ownerType].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { brand, store } from './support'
@@ -67,6 +67,8 @@ describe('showroom.owner-type', () => {
     expect(fieldValue(wrapper, 'showroom-owner-type-parent-brand')).toBe(true)
     expect(fieldValue(wrapper, 'showroom-owner-type-root')).toBe(false)
     expect(fieldValue(wrapper, 'showroom-owner-type-owns')).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels and rules, then reloads', async () => {
@@ -82,6 +84,8 @@ describe('showroom.owner-type', () => {
     expect(call?.path).toBe('/owner-types/store')
     expect(call?.body).toEqual({ labels: { en: 'Shop' }, parent_types: ['brand', 'store'], can_be_root: false, owns_products: true })
     expect(showroomCalls('GET', '/owner-types/{ownerType}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends parent_types null when any parent is allowed', async () => {
@@ -92,6 +96,8 @@ describe('showroom.owner-type', () => {
     await save(wrapper)
 
     expect(showroomCalls('PATCH', '/owner-types/{ownerType}')[0]?.body).toMatchObject({ parent_types: null })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -101,6 +107,8 @@ describe('showroom.owner-type', () => {
     await save(wrapper)
 
     expect(wrapper.text()).toContain('The selected parent type is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the type once confirmed, then returns to the list', async () => {
@@ -113,6 +121,8 @@ describe('showroom.owner-type', () => {
 
     expect(showroomCalls('DELETE', '/owner-types/{ownerType}')[0]?.path).toBe('/owner-types/store')
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/owner-types'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -124,6 +134,8 @@ describe('showroom.owner-type', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/owner-types/{ownerType}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when a delete is refused with a 409', async () => {
@@ -135,6 +147,8 @@ describe('showroom.owner-type', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('Owners still use this type.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -144,6 +158,8 @@ describe('showroom.owner-type', () => {
     await save(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -153,6 +169,8 @@ describe('showroom.owner-type', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-owner-type-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -161,5 +179,7 @@ describe('showroom.owner-type', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

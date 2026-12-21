@@ -1,5 +1,6 @@
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { expectAccessible } from '@refactor-circus/atrium/testing'
 import Page from '../../src/pages/transfers/index.vue'
 import { settle, withSetup } from '@refactor-circus/atrium/testing'
 import { integrationEntry, mockPackageApi, packageCalls, reply, resetPackageApis, type PackageBody, type PackageRoutes } from '@refactor-circus/atrium/testing'
@@ -123,6 +124,8 @@ describe('showroom.transfers', () => {
       expect(rows[0]!.text()).toContain('showroom:export')
       expect(tableRow(wrapper, 'showroom-transfer-run-exp-25').text()).toContain('completed')
       expect(wrapper.find('[data-testid="showroom-transfers-requires-impex"]').exists()).toBe(false)
+
+      await expectAccessible(wrapper)
     })
 
     it('reads the flow prefix from the screen\'s options', async () => {
@@ -134,6 +137,8 @@ describe('showroom.transfers', () => {
 
       expect(impexCalls('GET', '/runs').map(call => call.query.flow)).toEqual(['catalog:feed'])
       expect(wrapper.findAll('[data-testid^="showroom-transfer-run-"]')).toHaveLength(1)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows a failed run\'s error message', async () => {
@@ -145,6 +150,8 @@ describe('showroom.transfers', () => {
       const failed = tableRow(wrapper, 'showroom-transfer-run-imp-bad')
       expect(failed.text()).toContain('failed')
       expect(failed.text()).toContain('Row 4 has no identifier.')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the empty state when no run matches', async () => {
@@ -155,6 +162,8 @@ describe('showroom.transfers', () => {
 
       expect(impexCalls('GET', '/runs')).toHaveLength(0)
       expect(wrapper.find('[data-testid="showroom-transfers-no-runs"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
 
     it('renders the screen\'s row.actions sections on each run, given the run id', async () => {
@@ -171,6 +180,8 @@ describe('showroom.transfers', () => {
 
       expect(tableRow(wrapper, 'showroom-transfer-run-exp-25').find('[data-testid="row-section"]').text()).toBe('exp-25')
       expect(tableRow(wrapper, 'showroom-transfer-run-imp-6').find('[data-testid="row-section"]').text()).toBe('imp-6')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access state in the runs card when Impex answers 403, and keeps import and export', async () => {
@@ -182,6 +193,8 @@ describe('showroom.transfers', () => {
       expect(wrapper.find('[data-testid="showroom-transfers-runs"] [data-testid="atrium-no-access"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-transfer-import-form"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-transfer-export-form"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
 
     it('starts an import with the file and mode as multipart, then reloads the runs', async () => {
@@ -200,6 +213,8 @@ describe('showroom.transfers', () => {
       expect(body).toMatch(/name="mode"\r?\n\r?\ncreate/)
       expect(impexCalls('GET', '/flows')).toHaveLength(2)
       expect(wrapper.find('[data-testid="showroom-transfer-started"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
 
     it('starts an upsert import by default', async () => {
@@ -211,6 +226,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-import-form')
 
       expect(String(showroomCalls('POST', '/imports')[0]?.body)).toMatch(/name="mode"\r?\n\r?\nupsert/)
+
+      await expectAccessible(wrapper)
     })
 
     it('starts an export with its format, filters and published switch, then reloads the runs', async () => {
@@ -228,6 +245,8 @@ describe('showroom.transfers', () => {
       const [call] = showroomCalls('POST', '/exports')
       expect(call?.body).toEqual({ format: 'csv', family: 'shirts', category: 'master', scope: 'webshop', published: true })
       expect(impexCalls('GET', '/flows')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
     })
 
     it('exports every product as JSONL by default, its working copies', async () => {
@@ -238,6 +257,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-export-form')
 
       expect(showroomCalls('POST', '/exports')[0]?.body).toEqual({ format: 'jsonl', published: false })
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the field errors of a 422 on import', async () => {
@@ -249,6 +270,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-import-form')
 
       expect(wrapper.text()).toContain('The file must be a CSV or JSON Lines file.')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the field errors of a 422 on export', async () => {
@@ -259,6 +282,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-export-form')
 
       expect(wrapper.text()).toContain('The selected family is invalid.')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when an import answers 403', async () => {
@@ -270,6 +295,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-import-form')
 
       expect(wrapper.find('[data-testid="showroom-transfer-import"] [data-testid="atrium-no-access"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when an export answers 403', async () => {
@@ -280,6 +307,8 @@ describe('showroom.transfers', () => {
       await submit(wrapper, 'showroom-transfer-export-form')
 
       expect(wrapper.find('[data-testid="showroom-transfer-export"] [data-testid="atrium-no-access"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -309,6 +338,8 @@ describe('showroom.transfers', () => {
 
       expect(showroomCalls('POST', '/imports')).toHaveLength(1)
       expect(showroomCalls('POST', '/exports')).toHaveLength(1)
+
+      await expectAccessible(wrapper)
     })
   })
 })
