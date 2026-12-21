@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/categories/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { master, web } from './support'
@@ -63,6 +63,8 @@ describe('showroom.categories', () => {
     expect(row.find('a').attributes('href')).toBe('/showroom/categories/master')
     expect(row.text()).toContain('Master')
     expect(row.text()).toContain('2')
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -74,6 +76,8 @@ describe('showroom.categories', () => {
     await settle()
 
     expect(showroomCalls('GET', '/categories').at(-1)?.query).toEqual({ roots: '1', cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a tree with its code and label, then reloads', async () => {
@@ -88,6 +92,8 @@ describe('showroom.categories', () => {
     expect(call?.path).toBe('/categories')
     expect(call?.body).toEqual({ code: 'outlet', labels: { en: 'Outlet' } })
     expect(showroomCalls('GET', '/categories')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -98,6 +104,8 @@ describe('showroom.categories', () => {
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -108,6 +116,8 @@ describe('showroom.categories', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the empty state when there is no tree', async () => {
@@ -116,6 +126,8 @@ describe('showroom.categories', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-categories-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -125,5 +137,7 @@ describe('showroom.categories', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-categories-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/products/[product].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
 import { chooseOption, fieldValue, setField, tableRow } from '@refactor-circus/atrium/testing'
@@ -105,6 +105,8 @@ describe('showroom.product', () => {
       expect(tableRow(wrapper, 'showroom-completeness-web-en').text()).toContain('50%')
       expect((wrapper.find('[data-testid="showroom-value-name"]').element as HTMLInputElement).value).toBe('Oxford shirt')
       expect(fieldValue(wrapper, 'showroom-value-color')).toBe('red')
+
+      await expectAccessible(wrapper)
     })
 
     it('spaces the slug from its label and lines the details fields up on their labels', async () => {
@@ -123,6 +125,8 @@ describe('showroom.product', () => {
       expect(enabled).not.toBeNull()
       expect(enabled.parentElement!.classList).toContain('items-start')
       expect(enabled.parentElement!.classList).not.toContain('items-end')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access state on a 403', async () => {
@@ -132,6 +136,8 @@ describe('showroom.product', () => {
 
       expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-product-form"]').exists()).toBe(false)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the not-found state on a 404', async () => {
@@ -140,6 +146,8 @@ describe('showroom.product', () => {
       const wrapper = await mountShowroomPage(Page, PATH)
 
       expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -154,6 +162,8 @@ describe('showroom.product', () => {
       expect(call?.path).toBe(`/products/${shirt.id}`)
       expect(call?.body).toEqual(UNCHANGED)
       expect(showroomCalls('GET', '/products/{product}')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
     })
 
     it('sends the edited values of the picked slot, the family, the owner and enabled', async () => {
@@ -177,6 +187,8 @@ describe('showroom.product', () => {
           color: [{ locale: null, scope: null, data: 'blue' }]
         }
       })
+
+      await expectAccessible(wrapper)
     })
 
     it('edits the slot picked in the URL, and clears a value left empty', async () => {
@@ -195,6 +207,8 @@ describe('showroom.product', () => {
           color: [{ locale: null, scope: null, data: null }]
         }
       })
+
+      await expectAccessible(wrapper)
     })
 
     it('switches the slot through the URL', async () => {
@@ -206,6 +220,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(useRouter().currentRoute.value.query).toMatchObject({ locale: 'fr', channel: 'web' })
+
+      await expectAccessible(wrapper)
     })
 
     it('adds an attribute outside the family to the form', async () => {
@@ -221,6 +237,8 @@ describe('showroom.product', () => {
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toMatchObject({
         values: { weight: [{ locale: null, scope: null, data: 250 }] }
       })
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the field errors of a 422 under their fields', async () => {
@@ -232,6 +250,8 @@ describe('showroom.product', () => {
       expect(wrapper.find('[data-testid="showroom-value-error-name"]').text()).toBe('The name is too long.')
       expect(wrapper.text()).toContain('The family is invalid.')
       expect(showroomCalls('GET', '/products/{product}')).toHaveLength(1)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when the update answers 403', async () => {
@@ -242,6 +262,8 @@ describe('showroom.product', () => {
 
       expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-product-form"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -254,6 +276,8 @@ describe('showroom.product', () => {
       await submit(wrapper)
 
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toMatchObject({ categories: ['tops', 'summer'] })
+
+      await expectAccessible(wrapper)
     })
 
     it('shows own and effective flags, and sends the own flags ticked', async () => {
@@ -270,6 +294,8 @@ describe('showroom.product', () => {
       await submit(wrapper)
 
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toMatchObject({ flags: ['sale'] })
+
+      await expectAccessible(wrapper)
     })
 
     it('sends the external ids, an emptied one as null and a new source', async () => {
@@ -284,6 +310,8 @@ describe('showroom.product', () => {
       await submit(wrapper)
 
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toMatchObject({ external_ids: { erp: null, pim: 'P-1' } })
+
+      await expectAccessible(wrapper)
     })
 
     it('shows a 422 on an external id under its source', async () => {
@@ -293,6 +321,8 @@ describe('showroom.product', () => {
       await submit(wrapper)
 
       expect(wrapper.find('[data-external-source="erp"]').text()).toContain('The erp id is taken.')
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -316,6 +346,8 @@ describe('showroom.product', () => {
       expect(call?.path).toBe(`/products/${shirt.id}/transitions`)
       expect(call?.body).toEqual({ transition: 'submit', comment: 'Ready for review' })
       expect(showroomCalls('GET', '/products/{product}')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
     })
 
     it('sends a transition without a comment when none is typed', async () => {
@@ -326,6 +358,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(showroomCalls('POST', '/products/{product}/transitions')[0]?.body).toEqual({ transition: 'archive' })
+
+      await expectAccessible(wrapper)
     })
 
     it('offers unpublish only on a published product', async () => {
@@ -336,6 +370,8 @@ describe('showroom.product', () => {
       expect(wrapper.find('[data-testid="showroom-transition-publish"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-transition-unpublish"]').exists()).toBe(true)
       expect(wrapper.find('[data-testid="showroom-published-version"]').text()).toContain('v2')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows Showroom\'s message when it refuses a transition', async () => {
@@ -346,6 +382,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('The product is not complete.')
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when a transition answers 403', async () => {
@@ -356,6 +394,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -378,6 +418,8 @@ describe('showroom.product', () => {
       expect(call?.path).toBe(`/products/${shirt.id}/revert`)
       expect(call?.body).toEqual({ version: 1 })
       expect(showroomCalls('GET', '/products/{product}/versions')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
     })
 
     it('does not revert when the confirmation is declined', async () => {
@@ -389,6 +431,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(showroomCalls('POST', '/products/{product}/revert')).toHaveLength(0)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when revert answers 403', async () => {
@@ -400,6 +444,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -410,6 +456,8 @@ describe('showroom.product', () => {
       const wrapper = await mountShowroomPage(Page, PATH)
 
       expect(wrapper.find('[data-testid="showroom-asset-photo-1"]').attributes('href')).toBe('/showroom/assets/photo-1')
+
+      await expectAccessible(wrapper)
     })
 
     it('uploads a file, links it to the product with its role, then reloads', async () => {
@@ -433,6 +481,8 @@ describe('showroom.product', () => {
       expect(link?.path).toBe('/assets/photo-9/links')
       expect(link?.body).toEqual({ type: 'product', target: 'shirt-1', role: 'front' })
       expect(showroomCalls('GET', '/products/{product}')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the field errors of a 422 on upload', async () => {
@@ -447,6 +497,8 @@ describe('showroom.product', () => {
 
       expect(wrapper.text()).toContain('The file is too large.')
       expect(showroomCalls('POST', '/assets/{asset}/links')).toHaveLength(0)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -463,6 +515,27 @@ describe('showroom.product', () => {
 
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toEqual({ associations: { related: { products: [], product_models: [] } } })
       expect(showroomCalls('GET', '/products/{product}')).toHaveLength(2)
+
+      await expectAccessible(wrapper)
+    })
+
+    it('lists quantified associations of both kinds with their quantity, each a link named by its target', async () => {
+      showroomWith({
+        'GET /products/{product}': ok({
+          data: { ...shirt, quantified_associations: { bundle: { products: [{ identifier: 'shirt-3', quantity: 2 }], product_models: [{ identifier: 'oxford', quantity: 1 }] } } }
+        })
+      })
+
+      const wrapper = await mountShowroomPage(Page, PATH)
+
+      const bundle = wrapper.find('[data-association-type="bundle"]')
+      expect(bundle.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([
+        ['shirt-3', '/showroom/products?search=shirt-3'],
+        ['oxford', '/showroom/product-models/oxford']
+      ])
+      expect(bundle.text()).toContain('× 2')
+
+      await expectAccessible(wrapper)
     })
 
     it('adds a target of a plain type, keeping the type\'s own targets', async () => {
@@ -476,6 +549,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toEqual({ associations: { related: { products: ['shirt-2'], product_models: ['oxford'] } } })
+
+      await expectAccessible(wrapper)
     })
 
     it('adds a target of a quantified type with its quantity', async () => {
@@ -491,6 +566,8 @@ describe('showroom.product', () => {
       expect(showroomCalls('PATCH', '/products/{product}')[0]?.body).toEqual({
         quantified_associations: { bundle: { products: [{ identifier: 'shirt-3', quantity: 2 }], product_models: [] } }
       })
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the field errors of a 422 on an association', async () => {
@@ -503,6 +580,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(wrapper.find('[data-testid="showroom-associations"]').text()).toContain('The product shirt-404 does not exist.')
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -519,6 +598,8 @@ describe('showroom.product', () => {
       expect(call?.path).toBe(`/products/${shirt.id}`)
       expect(call?.body).toBeUndefined()
       await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/products'))
+
+      await expectAccessible(wrapper)
     })
 
     it('does not delete when the confirmation is declined', async () => {
@@ -530,6 +611,8 @@ describe('showroom.product', () => {
       await settle()
 
       expect(showroomCalls('DELETE', '/products/{product}')).toHaveLength(0)
+
+      await expectAccessible(wrapper)
     })
 
     it('shows the no-access notice when delete answers 403, and stays', async () => {
@@ -542,6 +625,8 @@ describe('showroom.product', () => {
 
       expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
       expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+      await expectAccessible(wrapper)
     })
   })
 
@@ -563,6 +648,8 @@ describe('showroom.product', () => {
       expect(wrapper.find('[data-testid="showroom-inherited-categories"]').text()).toContain('tops')
       expect(wrapper.find('[data-testid="showroom-value-name"]').exists()).toBe(false)
       expect(fieldValue(wrapper, 'showroom-value-color')).toBe('blue')
+
+      await expectAccessible(wrapper)
     })
 
     it('saves only what a variant owns: no family or owner, its own categories and its level\'s values', async () => {
@@ -578,6 +665,8 @@ describe('showroom.product', () => {
         external_ids: { erp: 'E-1' },
         flags: []
       })
+
+      await expectAccessible(wrapper)
     })
   })
 })

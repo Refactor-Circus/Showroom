@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/products/create.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { invalid, lookups, mountShowroomPage, ok, resetShowroomPages, screensApi, shirt, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -44,6 +44,8 @@ describe('showroom.product-create', () => {
     expect(api).toHaveBeenCalledWith('/screens/showroom.product-create', expect.anything())
     expect(showroomCalls('GET', '/families')[0]?.query).toEqual({ per_page: '100' })
     expect(selectValues(wrapper, 'showroom-product-create-family')).toEqual([null, 'shirts', 'shoes'])
+
+    await expectAccessible(wrapper)
   })
 
   it('creates the product with its identifier and family, then opens it', async () => {
@@ -59,6 +61,8 @@ describe('showroom.product-create', () => {
     expect(call?.path).toBe('/products')
     expect(call?.body).toEqual({ identifier: 'shirt-1', family: 'shirts' })
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe(`/showroom/products/${shirt.id}`))
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves the family out when none is picked', async () => {
@@ -70,6 +74,8 @@ describe('showroom.product-create', () => {
     await settle()
 
     expect(showroomCalls('POST', '/products')[0]?.body).toEqual({ identifier: 'loose-1' })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 and stays on the form', async () => {
@@ -82,6 +88,8 @@ describe('showroom.product-create', () => {
 
     expect(wrapper.text()).toContain('The identifier has already been taken.')
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice on a 403', async () => {
@@ -94,5 +102,7 @@ describe('showroom.product-create', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 })

@@ -813,12 +813,12 @@ var G = {
 	{
 		path: "/showroom/attributes/:attribute",
 		name: "showroom-attributes-attribute",
-		component: () => import("./chunks/_attribute_-C98nvyar.js")
+		component: () => import("./chunks/_attribute_-Cok_mKf_.js")
 	},
 	{
 		path: "/showroom/attributes/create",
 		name: "showroom-attributes-create",
-		component: () => import("./chunks/create-Dx6jfGCh.js")
+		component: () => import("./chunks/create-DgfGAL8E.js")
 	},
 	{
 		path: "/showroom/attributes",
@@ -848,7 +848,7 @@ var G = {
 	{
 		path: "/showroom/families/:family",
 		name: "showroom-families-family",
-		component: () => import("./chunks/_family_-DYhoxvbv.js")
+		component: () => import("./chunks/_family_-DTFktLST.js")
 	},
 	{
 		path: "/showroom/families",

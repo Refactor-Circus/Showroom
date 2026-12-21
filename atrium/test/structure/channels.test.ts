@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/channels/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { english, french, german, master, print, web, webshop } from './support'
@@ -74,6 +74,8 @@ describe('showroom.channels', () => {
     expect(row.text()).toContain('master')
     expect(wrapper.find('[data-testid="showroom-locale-fr"]').text()).toContain('French')
     expect(selectValues(wrapper, 'showroom-channel-create-tree')).toEqual([null, 'master', 'web_tree'])
+
+    await expectAccessible(wrapper)
   })
 
   it('pages the channels with the endpoint\'s cursor', async () => {
@@ -85,6 +87,8 @@ describe('showroom.channels', () => {
     await settle()
 
     expect(showroomCalls('GET', '/channels').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a channel with its code, label, locales, currencies and tree, then reloads', async () => {
@@ -103,6 +107,8 @@ describe('showroom.channels', () => {
     expect(call?.path).toBe('/channels')
     expect(call?.body).toEqual({ code: 'mobile', labels: { en: 'Mobile' }, locales: ['en', 'de'], currencies: ['USD', 'EUR'], category_tree: 'master' })
     expect(showroomCalls('GET', '/channels')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends no labels, no currencies and no tree when left blank', async () => {
@@ -114,6 +120,8 @@ describe('showroom.channels', () => {
     await submit(wrapper, 'showroom-channel-create-form')
 
     expect(showroomCalls('POST', '/channels')[0]?.body).toEqual({ code: 'mobile', locales: ['fr'], currencies: [], category_tree: null })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new channel', async () => {
@@ -124,6 +132,8 @@ describe('showroom.channels', () => {
     await submit(wrapper, 'showroom-channel-create-form')
 
     expect(wrapper.find('[data-testid="showroom-channel-new"]').text()).toContain('The locales field is required.')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds a locale with its code and label, then reloads the locales', async () => {
@@ -138,6 +148,8 @@ describe('showroom.channels', () => {
     expect(call?.path).toBe('/locales')
     expect(call?.body).toEqual({ code: 'nl_BE', labels: { en: 'Dutch (Belgium)' } })
     expect(showroomCalls('GET', '/locales')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new locale', async () => {
@@ -148,6 +160,8 @@ describe('showroom.channels', () => {
     await submit(wrapper, 'showroom-locale-create-form')
 
     expect(wrapper.find('[data-testid="showroom-locales"]').text()).toContain('The code format is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes a locale once confirmed, then reloads the locales', async () => {
@@ -163,6 +177,8 @@ describe('showroom.channels', () => {
     expect(call?.path).toBe('/locales/de')
     expect(call?.body).toBeUndefined()
     expect(showroomCalls('GET', '/locales')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete a locale when the confirmation is declined', async () => {
@@ -174,6 +190,8 @@ describe('showroom.channels', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/locales/{locale}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when a locale delete is refused with a 409', async () => {
@@ -185,6 +203,8 @@ describe('showroom.channels', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="showroom-locales"]').text()).toContain('The locale is still used by a channel.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -195,6 +215,8 @@ describe('showroom.channels', () => {
     await submit(wrapper, 'showroom-channel-create-form')
 
     expect(wrapper.find('[data-testid="showroom-channel-new"] [data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state in the locales card alone when the locales answer 403', async () => {
@@ -204,6 +226,8 @@ describe('showroom.channels', () => {
 
     expect(wrapper.find('[data-testid="showroom-locales"] [data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-channels-table"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -213,5 +237,7 @@ describe('showroom.channels', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-channels-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

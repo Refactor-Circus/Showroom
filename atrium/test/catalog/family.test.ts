@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/families/[family].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { bySize, confirmWith, cursorPage, invalid, lookups, mountShowroomPage, ok, resetShowroomPages, screensApi, shirts, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -68,6 +68,8 @@ describe('showroom.family', () => {
     expect(wrapper.find('[data-testid="showroom-family-title"]').text()).toBe('Shirts')
     expect(tableRow(wrapper, 'showroom-family-attribute-color').text()).toContain('looks')
     expect(wrapper.find('[data-testid="showroom-family-variant-shirts_by_size"]').attributes('href')).toBe('/showroom/family-variants/shirts_by_size')
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the label, label attribute, sort order and the whole membership, then reloads', async () => {
@@ -92,6 +94,8 @@ describe('showroom.family', () => {
       ]
     })
     expect(showroomCalls('GET', '/families/{family}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('adds an attribute and removes a member in the same save', async () => {
@@ -106,6 +110,8 @@ describe('showroom.family', () => {
     expect(showroomCalls('PATCH', '/families/{family}')[0]?.body).toMatchObject({
       attributes: [MEMBERS[0], { attribute: 'weight', is_required: true, sort_order: 1 }]
     })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -116,6 +122,8 @@ describe('showroom.family', () => {
 
     expect(wrapper.text()).toContain('The label attribute must be a text attribute.')
     expect(wrapper.find('[data-testid="showroom-family-attributes"]').text()).toContain('The attribute is unknown.')
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a family variant with its levels, leaving an empty second level out, then reloads', async () => {
@@ -132,6 +140,8 @@ describe('showroom.family', () => {
     expect(call?.path).toBe('/family-variants')
     expect(call?.body).toEqual({ code: 'shirts_by_color', family: 'shirts', levels: [{ axes: ['color'], attributes: ['name'] }] })
     expect(showroomCalls('GET', '/families/{family}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new variant', async () => {
@@ -144,6 +154,8 @@ describe('showroom.family', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="showroom-family-variants"]').text()).toContain('An axis must be a select, boolean or metric attribute.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the family once confirmed, then returns to the list', async () => {
@@ -158,6 +170,8 @@ describe('showroom.family', () => {
     expect(call?.path).toBe('/families/shirts')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/families'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -169,6 +183,8 @@ describe('showroom.family', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/families/{family}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -181,6 +197,8 @@ describe('showroom.family', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -190,6 +208,8 @@ describe('showroom.family', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-family-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -198,5 +218,7 @@ describe('showroom.family', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

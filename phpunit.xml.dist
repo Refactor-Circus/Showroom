@@ -31,6 +31,9 @@
         <testsuite name="RenamedTables">
             <directory>tests/Modes/RenamedTables</directory>
         </testsuite>
+        <testsuite name="HistoryOff">
+            <directory>tests/Modes/HistoryOff</directory>
+        </testsuite>
         <testsuite name="OpenApi">
             <directory>tests/OpenApi</directory>
         </testsuite>

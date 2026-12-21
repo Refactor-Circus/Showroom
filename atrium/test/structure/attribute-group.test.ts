@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/attribute-groups/[group].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { looks, specs } from './support'
@@ -65,6 +65,8 @@ describe('showroom.attribute-group', () => {
     expect(row.find('a').attributes('href')).toBe('/showroom/attributes/color')
     expect(row.text()).toContain('Color')
     expect(row.text()).toContain('select')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the empty state for a group without attributes', async () => {
@@ -73,6 +75,8 @@ describe('showroom.attribute-group', () => {
     const wrapper = await mountShowroomPage(Page, '/showroom/attribute-groups/specs')
 
     expect(wrapper.find('[data-testid="showroom-group-attributes-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels and sort order, then reloads', async () => {
@@ -87,6 +91,8 @@ describe('showroom.attribute-group', () => {
     expect(call?.path).toBe('/attribute-groups/looks')
     expect(call?.body).toEqual({ labels: { en: 'Appearance', fr: 'Apparence' }, sort_order: 9 })
     expect(showroomCalls('GET', '/attribute-groups/{group}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -97,6 +103,8 @@ describe('showroom.attribute-group', () => {
     await save(wrapper)
 
     expect(wrapper.text()).toContain('The sort order field must be at least 0.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the group once confirmed, then returns to the list', async () => {
@@ -111,6 +119,8 @@ describe('showroom.attribute-group', () => {
     expect(call?.path).toBe('/attribute-groups/looks')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/attribute-groups'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -122,6 +132,8 @@ describe('showroom.attribute-group', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/attribute-groups/{group}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -134,6 +146,8 @@ describe('showroom.attribute-group', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -143,6 +157,8 @@ describe('showroom.attribute-group', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-group-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -151,5 +167,7 @@ describe('showroom.attribute-group', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

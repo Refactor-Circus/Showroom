@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
+use RefactorCircus\Showroom\Mcp\ShowroomServer;
 use RefactorCircus\Showroom\ShowroomServiceProvider;
 use Workbench\App\Models\User;
 
 /*
- * Showroom's history is Keen's: Keen serves `GET /showroom/history`
- * (`showroom.history.index`) in Showroom's route group and adds
- * `list-showroom-history-tool` to ShowroomServer's tool search while
- * Showroom audits. Showroom declares neither; its provider only hands Keen
- * the rule that decides who may read it.
+ * Showroom serves its history through Keen: its provider registers
+ * `GET /showroom/history` (`showroom.history.index`) in Showroom's route
+ * group with `Keen::historyRoutes()`, and ShowroomServer adds Keen's
+ * `list-showroom-history-tool` to its tool search with
+ * `Keen::historyTools()`, each while its `showroom.keen.history.*` flag is
+ * on. Its provider hands Keen the rule that decides who may read it.
  */
 
 function historyReader(string $email): User
@@ -73,6 +76,20 @@ it('offers no history once showroom.audit.enabled is off', function (): void {
     expect(Keen::audits('showroom'))->toBeFalse()
         ->and(showroomToolSearch('list-showroom-history-tool'))->not->toContain('list-showroom-history-tool')
         ->and(showroomHistoryTool())->toBeNull();
+});
+
+it('offers the history tool only while showroom.keen.history.mcp is the boolean true', function (mixed $flag): void {
+    config()->set('showroom.keen.history.mcp', $flag);
+
+    expect(showroomToolSearch('list-showroom-history-tool'))->not->toContain('list-showroom-history-tool');
+})->with([false, 'true', 1, null]);
+
+it('adds the history tool once however often the context is built', function (): void {
+    $server = new ShowroomServer(new FakeTransporter);
+    $server->createContext();
+    $server->createContext();
+
+    expect(array_count_values(showroomToolSearch('history'))['list-showroom-history-tool'] ?? 0)->toBe(1);
 });
 
 describe('with authorization on', function (): void {

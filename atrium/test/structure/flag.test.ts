@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/flags/[flag].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { restricted } from './support'
@@ -67,6 +67,8 @@ describe('showroom.flag', () => {
     expect(fieldValue(wrapper, 'showroom-flag-applies-product')).toBe(true)
     expect(fieldValue(wrapper, 'showroom-flag-applies-owner')).toBe(false)
     expect((wrapper.find('[data-testid="showroom-flag-sort"]').element as HTMLInputElement).value).toBe('3')
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the labels, subjects and sort order, then reloads', async () => {
@@ -82,6 +84,8 @@ describe('showroom.flag', () => {
     expect(call?.path).toBe('/flags/restricted')
     expect(call?.body).toEqual({ labels: { en: 'Restricted sale', fr: 'Restreint' }, applies_to: ['product', 'owner'], sort_order: 1 })
     expect(showroomCalls('GET', '/flags/{flag}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -93,6 +97,8 @@ describe('showroom.flag', () => {
 
     expect(showroomCalls('PATCH', '/flags/{flag}')[0]?.body).toMatchObject({ applies_to: [] })
     expect(wrapper.text()).toContain('The applies to field must have at least 1 items.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the flag once confirmed, then returns to the list', async () => {
@@ -107,6 +113,8 @@ describe('showroom.flag', () => {
     expect(call?.path).toBe('/flags/restricted')
     expect(call?.body).toBeUndefined()
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/flags'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete when the confirmation is declined', async () => {
@@ -118,6 +126,8 @@ describe('showroom.flag', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/flags/{flag}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when a delete is refused with a 409', async () => {
@@ -130,6 +140,8 @@ describe('showroom.flag', () => {
 
     expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('The flag is still assigned.')
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -139,6 +151,8 @@ describe('showroom.flag', () => {
     await save(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -148,6 +162,8 @@ describe('showroom.flag', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-flag-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -156,5 +172,7 @@ describe('showroom.flag', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

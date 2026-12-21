@@ -234,11 +234,12 @@ async function createVariant(): Promise<void> {
                       size="sm"
                       class="w-40"
                       :placeholder="t('showroom.catalog.families.required_channels_hint')"
+                      :aria-label="t('showroom.catalog.families.required_channels')"
                       :data-testid="`showroom-family-channels-${member.attribute}`"
                     />
                   </template>
                   <template #sort_order-cell="{ row: { original: member } }">
-                    <UInput v-model="member.sort_order" type="number" min="0" size="sm" class="w-20" :data-testid="`showroom-family-sort-${member.attribute}`" />
+                    <UInput v-model="member.sort_order" type="number" min="0" size="sm" class="w-20" :aria-label="t('showroom.catalog.fields.sort_order')" :data-testid="`showroom-family-sort-${member.attribute}`" />
                   </template>
                   <template #remove-cell="{ row: { original: member } }">
                     <UCheckbox v-model="member.remove" :aria-label="t('showroom.catalog.remove')" :data-testid="`showroom-family-remove-${member.attribute}`" />

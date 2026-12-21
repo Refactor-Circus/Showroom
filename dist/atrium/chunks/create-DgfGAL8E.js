@@ -1,6 +1,6 @@
 import { t as e } from "./CatalogActionError-BRUgojP9.js";
 import { A as t, C as n, D as r, O as i, f as a, j as o, r as s } from "./catalog-DCoO3A8a.js";
-import { t as c } from "./AttributeFlags-DO53IOaY.js";
+import { t as c } from "./AttributeFlags-D3ZwGZMK.js";
 import { _ as l, g as u, n as d, y as f } from "./structure-DbqcM-iO.js";
 import { AtriumIntegrationScreen as p, AtriumPageHeader as m, AtriumSelect as h, navigateTo as g } from "@refactor-circus/atrium";
 import { UButton as _, UCard as v, UFormField as y, UInput as b, UTextarea as x } from "@refactor-circus/atrium/ui";

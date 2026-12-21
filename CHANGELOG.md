@@ -2,8 +2,16 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v3.0.2...HEAD)
 
+To be released as v4.0.0, a major release.
+
+### Breaking
+
+- Require `refactor-circus/keystone` `^4.0` and `refactor-circus/impex` `^4.0` (and `refactor-circus/cortex` `^4.0` in `require-dev`). `dev-main` is now aliased to `4.0.x-dev`.
+- Require `refactor-circus/keen` `^4.0`. Showroom serves its own history: `Keen::historyRoutes('showroom')` in its API group and `Keen::historyTools('showroom')` in `ShowroomServer::createContext()`, behind the new strict `showroom.keen.history.routes` / `showroom.keen.history.mcp` flags (both on by default). Cortex 4 reads the tools `ShowroomServer`'s context serves, so it offers `showroom__list-showroom-history-tool` while the flag is on. See [UPGRADE.md](UPGRADE.md).
+
 ### Changed
 
+- The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`), and no longer reads Keystone's `McpHooks` to find the history tool.
 - Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
 
 ### Fixed

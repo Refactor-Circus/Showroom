@@ -59,7 +59,7 @@ return [
     | prefix:     The URL prefix every route sits under.
     | middleware: The middleware every route runs behind, as a list of
     |             strings; any other value (a single string such as 'api'
-    |             included) falls back to ['api', 'auth:api']. Keen's
+    |             included) falls back to ['api', 'auth:api']. The
     |             history route runs behind the same list. By default
     |             ['api', 'auth:api']: callers sign in through Laravel
     |             Passport (run `php artisan passport:install`, give the
@@ -193,21 +193,35 @@ return [
     |--------------------------------------------------------------------------
     |
     | Showroom keeps no audit log of its own. refactor-circus/keen, which
-    | Showroom requires, records every change Showroom makes and serves the
-    | history: the `GET /showroom/history` route (`showroom.history.index`,
-    | behind the route middleware above) and the `list-showroom-history-tool`
-    | MCP tool. Reading it takes `showroom.history.view`, and `view` on the
-    | record asked about.
+    | Showroom requires, records every change Showroom makes, and Showroom
+    | serves that history through Keen: the `GET /showroom/history` route
+    | (`showroom.history.index`, behind the route middleware above) and the
+    | `list-showroom-history-tool` MCP tool. Reading it takes
+    | `showroom.history.view`, and `view` on the record asked about.
     |
-    | enabled: On by default (SHOWROOM_AUDIT_ENABLED). Set it to false to
-    |          keep Showroom out of the audit log: Keen records nothing of
-    |          Showroom's, the history route answers 404 and the history
-    |          tool is not offered.
+    | enabled:             On by default (SHOWROOM_AUDIT_ENABLED). Set it to
+    |                      false to keep Showroom out of the audit log: Keen
+    |                      records nothing of Showroom's, the history route
+    |                      answers 404 and the history tool is not offered.
+    | keen.history.routes: Whether Showroom registers its history route. On
+    |                      by default (SHOWROOM_KEEN_HISTORY_ROUTES); only
+    |                      the boolean true serves it. Re-run `route:cache`
+    |                      after changing it.
+    | keen.history.mcp:    Whether the MCP server offers the history tool. On
+    |                      by default (SHOWROOM_KEEN_HISTORY_MCP); only the
+    |                      boolean true offers it.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('SHOWROOM_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('SHOWROOM_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('SHOWROOM_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

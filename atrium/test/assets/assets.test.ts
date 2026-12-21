@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/assets/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { hero, manual, pickFile } from './support'
@@ -64,6 +64,8 @@ describe('showroom.assets', () => {
     expect(tile.find('img').attributes('src')).toBe(hero.url)
     expect(wrapper.find('[data-testid="showroom-asset-tile-manual"]').text()).toContain('pdf')
     expect(wrapper.find('[data-testid="showroom-assets-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('switches to the list, with each asset\'s label, type and size, without calling Showroom again', async () => {
@@ -82,6 +84,8 @@ describe('showroom.assets', () => {
     expect(heroRow.text()).toContain('20.0 KB')
     expect(wrapper.find('[data-testid="showroom-asset-tile-hero"]').exists()).toBe(false)
     expect(showroomCalls('GET', '/assets')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the search, type and product filters as the endpoint\'s query', async () => {
@@ -96,6 +100,8 @@ describe('showroom.assets', () => {
     await settle()
 
     expect(showroomCalls('GET', '/assets').at(-1)?.query).toEqual({ search: 'hero', type: 'image/*', product: 'TEE-1' })
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -107,6 +113,8 @@ describe('showroom.assets', () => {
     await settle()
 
     expect(showroomCalls('GET', '/assets').at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('uploads a file with its code and label as multipart, then reloads', async () => {
@@ -125,6 +133,8 @@ describe('showroom.assets', () => {
     expect(body).toMatch(/name="code"\r?\n\r?\nfront/)
     expect(body).toMatch(/name="labels\[en\]"\r?\n\r?\nFront view/)
     expect(showroomCalls('GET', '/assets')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('leaves out a blank code and label, so Showroom names the asset after the file', async () => {
@@ -138,6 +148,8 @@ describe('showroom.assets', () => {
     expect(body).toContain('filename="manual.pdf"')
     expect(body).not.toContain('name="code"')
     expect(body).not.toContain('name="labels')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on upload', async () => {
@@ -149,6 +161,8 @@ describe('showroom.assets', () => {
 
     expect(wrapper.text()).toContain('The file field must not be greater than 51200 kilobytes.')
     expect(showroomCalls('GET', '/assets')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an upload answers 403', async () => {
@@ -159,6 +173,8 @@ describe('showroom.assets', () => {
     await upload(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -168,5 +184,7 @@ describe('showroom.assets', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-asset-tile-hero"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

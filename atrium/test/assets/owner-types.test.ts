@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/owner-types/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { brand, store } from './support'
@@ -70,6 +70,8 @@ describe('showroom.owner-types', () => {
     expect(brandRow.text()).toContain('Any')
     expect(brandRow.text()).toContain('2')
     expect(tableRow(wrapper, 'showroom-owner-type-row-store').text()).toContain('brand')
+
+    await expectAccessible(wrapper)
   })
 
   it('pages with the endpoint\'s cursor', async () => {
@@ -81,6 +83,8 @@ describe('showroom.owner-types', () => {
     await settle()
 
     expect(listCalls().at(-1)?.query).toEqual({ cursor: 'next-cursor' })
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a type allowing any parent by default, a root that owns products, then reloads', async () => {
@@ -95,6 +99,8 @@ describe('showroom.owner-types', () => {
     expect(call?.path).toBe('/owner-types')
     expect(call?.body).toEqual({ code: 'region', labels: { en: 'Region' }, parent_types: null, can_be_root: true, owns_products: true })
     expect(listCalls()).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('creates a type restricted to the ticked parent types', async () => {
@@ -109,6 +115,8 @@ describe('showroom.owner-types', () => {
     await submit(wrapper)
 
     expect(showroomCalls('POST', '/owner-types')[0]?.body).toEqual({ code: 'kiosk', parent_types: ['store'], can_be_root: false, owns_products: false })
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on create', async () => {
@@ -119,6 +127,8 @@ describe('showroom.owner-types', () => {
     await submit(wrapper)
 
     expect(wrapper.text()).toContain('The code has already been taken.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when create answers 403', async () => {
@@ -129,6 +139,8 @@ describe('showroom.owner-types', () => {
     await submit(wrapper)
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -138,5 +150,7 @@ describe('showroom.owner-types', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-owner-types-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

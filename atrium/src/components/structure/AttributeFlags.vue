@@ -14,7 +14,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-3">
     <UCheckbox
       v-for="flag in ATTRIBUTE_FLAGS"
       :key="flag"

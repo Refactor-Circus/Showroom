@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/attributes/[attribute].vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { confirmWith, cursorPage, invalid, mountShowroomPage, ok, resetShowroomPages, screensApi, showroomCalls } from '../catalog/support'
 import { color, looks, name, specs } from './support'
@@ -68,6 +68,8 @@ describe('showroom.attribute', () => {
     expect(fieldValue(wrapper, 'showroom-attribute-flag-is_scopable')).toBe(true)
     expect(tableRow(wrapper, 'showroom-option-row-red').text()).toContain('Red')
     expect(tableRow(wrapper, 'showroom-option-row-blue').text()).toContain('Blue')
+
+    await expectAccessible(wrapper)
   })
 
   it('has no options card for an attribute without options, and shows its settings as JSON', async () => {
@@ -77,6 +79,8 @@ describe('showroom.attribute', () => {
 
     expect(wrapper.find('[data-testid="showroom-attribute-options"]').exists()).toBe(false)
     expect(JSON.parse((wrapper.find('[data-testid="showroom-attribute-settings"]').element as HTMLTextAreaElement).value)).toEqual({ max_length: 100 })
+
+    await expectAccessible(wrapper)
   })
 
   it('saves the group, labels, switches, settings and sort order, then reloads', async () => {
@@ -103,6 +107,8 @@ describe('showroom.attribute', () => {
       sort_order: 4
     })
     expect(showroomCalls('GET', '/attributes/{attribute}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends no group and a null label when both are emptied', async () => {
@@ -114,6 +120,8 @@ describe('showroom.attribute', () => {
     await submit(wrapper, 'showroom-attribute-form')
 
     expect(showroomCalls('PATCH', '/attributes/{attribute}')[0]?.body).toMatchObject({ group: null, labels: { en: null, fr: 'Couleur' }, settings: {} })
+
+    await expectAccessible(wrapper)
   })
 
   it('refuses settings that are not a JSON object, without calling Showroom', async () => {
@@ -125,6 +133,8 @@ describe('showroom.attribute', () => {
 
     expect(showroomCalls('PATCH', '/attributes/{attribute}')).toHaveLength(0)
     expect(wrapper.text()).toContain('Settings must be a JSON object.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on save', async () => {
@@ -134,6 +144,8 @@ describe('showroom.attribute', () => {
     await submit(wrapper, 'showroom-attribute-form')
 
     expect(wrapper.text()).toContain('The selected group is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('adds an option with its code, label and sort order, then reloads', async () => {
@@ -149,6 +161,8 @@ describe('showroom.attribute', () => {
     expect(call?.path).toBe('/attributes/color/options')
     expect(call?.body).toEqual({ code: 'green', labels: { en: 'Green' }, sort_order: 2 })
     expect(showroomCalls('GET', '/attributes/{attribute}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the field errors of a 422 on a new option', async () => {
@@ -159,6 +173,8 @@ describe('showroom.attribute', () => {
     await submit(wrapper, 'showroom-option-create-form')
 
     expect(wrapper.find('[data-testid="showroom-attribute-options"]').text()).toContain('The code format is invalid.')
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes an option once confirmed, then reloads', async () => {
@@ -175,6 +191,8 @@ describe('showroom.attribute', () => {
     expect(call?.path).toBe('/attributes/color/options/blue')
     expect(call?.body).toBeUndefined()
     expect(showroomCalls('GET', '/attributes/{attribute}')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete an option when the confirmation is declined', async () => {
@@ -186,6 +204,8 @@ describe('showroom.attribute', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/attributes/{attribute}/options/{option}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('deletes the attribute once confirmed, then returns to the list', async () => {
@@ -198,6 +218,8 @@ describe('showroom.attribute', () => {
 
     expect(showroomCalls('DELETE', '/attributes/{attribute}')[0]?.path).toBe('/attributes/color')
     await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/showroom/attributes'))
+
+    await expectAccessible(wrapper)
   })
 
   it('does not delete the attribute when the confirmation is declined', async () => {
@@ -209,6 +231,8 @@ describe('showroom.attribute', () => {
     await settle()
 
     expect(showroomCalls('DELETE', '/attributes/{attribute}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows Showroom\'s message when a delete is refused with a 409', async () => {
@@ -221,6 +245,8 @@ describe('showroom.attribute', () => {
 
     expect(wrapper.find('[data-testid="showroom-action-error"]').text()).toContain('The attribute is still used by a family.')
     expect(useRouter().currentRoute.value.path).toBe(PATH)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when an action answers 403', async () => {
@@ -230,6 +256,8 @@ describe('showroom.attribute', () => {
     await submit(wrapper, 'showroom-attribute-form')
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -239,6 +267,8 @@ describe('showroom.attribute', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-attribute-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the not-found state on a 404', async () => {
@@ -247,5 +277,7 @@ describe('showroom.attribute', () => {
     const wrapper = await mountShowroomPage(Page, PATH)
 
     expect(wrapper.find('[data-testid="showroom-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })

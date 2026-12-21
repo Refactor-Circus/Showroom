@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../src/pages/products/index.vue'
-import { settle } from '@refactor-circus/atrium/testing'
+import { expectAccessible, settle } from '@refactor-circus/atrium/testing'
 import { mockPackageApi, reply, resetPackageApis, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { blouse, lookups, mountShowroomPage, numberedPage, ok, resetShowroomPages, screensApi, shirt, showroomCalls } from './support'
 import { clearAtriumData, mockAtriumApi, useRouter } from '@refactor-circus/atrium/testing'
@@ -53,6 +53,8 @@ describe('showroom.products', () => {
     expect(tableRow(wrapper, `showroom-product-row-${blouse.id}`).find('[data-status="approved"]').exists()).toBe(true)
     expect(tableRow(wrapper, `showroom-product-row-${blouse.id}`).find('[data-status="disabled"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-products-page"]').text()).toContain('1')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the status filter as the endpoint\'s query and starts again from the first page', async () => {
@@ -67,6 +69,8 @@ describe('showroom.products', () => {
 
     expect(useRouter().currentRoute.value.query).toEqual({ status: 'in_review', search: 'oxford' })
     expect(showroomCalls('GET', '/products').at(-1)?.query).toEqual({ status: 'in_review', search: 'oxford' })
+
+    await expectAccessible(wrapper)
   })
 
   it('reads the filters and page from the URL', async () => {
@@ -87,6 +91,8 @@ describe('showroom.products', () => {
 
     expect(useRouter().currentRoute.value.query).toEqual({ status: 'draft', page: '2' })
     expect(showroomCalls('GET', '/products').at(-1)?.query).toEqual({ status: 'draft', page: '2' })
+
+    await expectAccessible(wrapper)
   })
 
   it('clears the filters', async () => {
@@ -99,6 +105,8 @@ describe('showroom.products', () => {
 
     expect(useRouter().currentRoute.value.query).toEqual({})
     expect(showroomCalls('GET', '/products').at(-1)?.query).toEqual({})
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the empty state', async () => {
@@ -108,6 +116,8 @@ describe('showroom.products', () => {
 
     expect(wrapper.find('[data-testid="showroom-products-empty"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-products-next"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access state on a 403', async () => {
@@ -117,5 +127,7 @@ describe('showroom.products', () => {
 
     expect(wrapper.find('[data-testid="atrium-no-access"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="showroom-products-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

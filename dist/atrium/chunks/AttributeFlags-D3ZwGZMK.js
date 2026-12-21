@@ -3,7 +3,7 @@ import { UCheckbox as t } from "@refactor-circus/atrium/ui";
 import { Fragment as n, createBlock as r, createElementBlock as i, defineComponent as a, mergeModels as o, openBlock as s, renderList as c, unref as l, useModel as u } from "vue";
 import { useI18n as d } from "vue-i18n";
 // src/components/structure/AttributeFlags.vue?vue&type=script&setup=true&lang.ts
-var f = { class: "flex flex-col gap-2" }, p = /* @__PURE__ */ a({
+var f = { class: "flex flex-col gap-3" }, p = /* @__PURE__ */ a({
 	__name: "AttributeFlags",
 	props: /*@__PURE__*/ o({ testid: {} }, {
 		modelValue: { required: !0 },
