@@ -85,6 +85,7 @@ final class ProductDocument
             ->mapWithKeys(fn (AttributeModel $attribute): array => [$attribute->code => $attribute->type])
             ->all();
 
+        /** @var Collection<int, OwnerModel> $chain */
         $chain = $owners === [] ? new Collection : OwnerModel::query()->whereKey(array_keys($owners))->get(['id', 'code', 'slug', 'enabled']);
         /** @var array<string, string> $ownerCodes */
         $ownerCodes = $chain->pluck('code', 'id')->all();
