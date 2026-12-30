@@ -145,9 +145,15 @@ A feed is a named export of one channel's published products, with the channel's
 ],
 ```
 
-Each feed is the flow `showroom:feed:google`. With a `url`, the file is `POST`ed to it through `Impex::http()`, so the delivery is recorded in Impex's ledger, and retried up to three times.
+Each feed is the flow `showroom:feed:google`. With a `url`, the file is `POST`ed to it through `Impex::http()`, so the delivery is recorded in Impex's ledger, and retried up to three times. The run waits for the answer, and its result holds it as `delivery.status`.
 
-With `deliver_through`, the file goes out through that Impex outbound channel instead (`Impex::send()`): the channel's transport (HTTP, file, a partner's SFTP), signing, headers and body policy apply, and a `url` given alongside overrides the channel's endpoint. The delivery is in the ledger either way, and a failed send fails the step, which is retried up to three times.
+With `deliver_through`, the file goes out through that Impex outbound channel instead (`Impex::send()`): the channel's transport (HTTP, file, a partner's SFTP), signing, headers and body policy apply, and a `url` given alongside overrides the channel's endpoint. The feed run hands the file over and completes: its result holds `delivery.message_id` and `delivery.run_id`, the ledger message and the Impex run that sends it. The channel retries a failed send (its `retry`, 5 tries over about 80 minutes by default). Whether the file arrived is on the message (`sent_at`, `status_code`, `error`, `failed()`), not on the feed run:
+
+```php
+MessageModel::find(Impex::result($run)['delivery']['message_id'])->sent_at;   // null until it arrived
+```
+
+A feed run hands its file over once, even when its step is retried; the next run sends a new message. Impex keeps a copy of the file until it has been sent, then the channel's body policy applies.
 
 Schedule a feed with Impex:
 

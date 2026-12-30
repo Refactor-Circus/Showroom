@@ -1,5 +1,16 @@
 # Upgrade Guide
 
+## Upgrading to 5.0 from 4.x
+
+Showroom 5.0 runs on Impex 5.0, which sends every outbound message from the queue and retries it. Only feeds with `deliver_through` change.
+
+1. **Upgrade Impex with it.** `composer require refactor-circus/showroom:^5.0` brings `refactor-circus/impex` `^5.0`. Follow Impex's upgrade guide, which has a migration to copy into your application and run. Do not publish `impex-migrations` again: that re-dates the migrations you have already run.
+2. **A completed feed run means handed over, not delivered.** With `deliver_through`, `delivery.status` in the run's result is replaced by `delivery.message_id` and `delivery.run_id`. Where you alert on a failed feed run, look at the message as well: `MessageModel::find($id)->failed()`, or Impex's messages API filtered by the channel.
+3. **Retries are the channel's.** Set `retry` on the Impex channel (default: 5 tries over about 80 minutes) instead of relying on the feed's three tries.
+4. **Listeners of `FeedDeliveredActionEvent`** get `messageId` for such a feed, and a null `status`.
+
+Feeds sent straight to a `url`, imports, exports and product webhooks work as before.
+
 ## Upgrading to 4.0 from 3.x
 
 Showroom 4.0 runs on Keystone 4.0, Keen 4.0 and Impex 4.0. Keen 4 no longer adds a history route or tool to other packages: Showroom serves its own.

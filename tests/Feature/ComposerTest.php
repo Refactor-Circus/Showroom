@@ -27,15 +27,15 @@ function showroomComposerPackages(string $section): array
 }
 
 /**
- * The suite packages Showroom requires, each at 3.0 (D-001).
+ * The suite packages Showroom requires, each at its current major (D-001).
  */
 const SHOWROOM_SUITE_REQUIRES = [
-    'refactor-circus/impex' => '^4.0',
+    'refactor-circus/impex' => '^5.0',
     'refactor-circus/keen' => '^4.0',
     'refactor-circus/keystone' => '^4.0',
 ];
 
-it('requires Keystone 4, Keen 4 and Impex 4 as its suite packages', function (): void {
+it('requires Keystone 4, Keen 4 and Impex 5 as its suite packages', function (): void {
     /** @var array<string, string> $require */
     $require = showroomComposer()['require'];
 
@@ -76,11 +76,11 @@ it('suggests only Laravel Scout', function (): void {
     expect(showroomComposerPackages('suggest'))->toBe(['laravel/scout']);
 });
 
-it('aliases dev-main to 4.0.x-dev', function (): void {
+it('aliases dev-main to 5.0.x-dev', function (): void {
     /** @var array{branch-alias?: array<string, string>} $extra */
     $extra = showroomComposer()['extra'];
 
-    expect($extra['branch-alias'] ?? [])->toBe(['dev-main' => '4.0.x-dev']);
+    expect($extra['branch-alias'] ?? [])->toBe(['dev-main' => '5.0.x-dev']);
 });
 
 it('has no Atrium dependency, suggestion or conflict', function (string $section): void {

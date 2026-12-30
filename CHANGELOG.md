@@ -2,6 +2,18 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Showroom/compare/v4.0.1...HEAD)
 
+A feed delivered through an Impex channel no longer waits for the destination. See [UPGRADE.md](UPGRADE.md).
+
+### Breaking
+
+- Require `refactor-circus/impex` `^5.0`, which queues every outbound send. `dev-main` is now aliased to `5.0.x-dev`.
+- A feed with `deliver_through` hands its file to the channel and completes. Its result's `delivery` is `message_id` and `run_id` instead of `status`, and a destination that fails no longer fails the feed run: the channel retries, and the outcome is on the message. Feeds sent to a `url` are unchanged.
+- `FeedDeliveredActionEvent` has a `messageId`, set for a feed handed to a channel, whose `status` is null.
+
+### Fixed
+
+- A retried feed step no longer sends the same file through its channel twice.
+
 ## [v4.0.1](https://github.com/Refactor-Circus/Showroom/compare/v4.0.0...v4.0.1) - 2026-12-30
 
 Released as v4.0.1, a patch release with no change for consumers.

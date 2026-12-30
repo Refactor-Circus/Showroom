@@ -16,17 +16,22 @@ use RuntimeException;
  * Sends a feed file to its destination through Impex, so the delivery lands
  * in the ledger with its run and response.
  *
- * Through a named outbound channel (`deliver_through`), the channel decides
- * how: its transport (http, file, a partner's SFTP), signing, headers and
- * body policy. Otherwise the file is POSTed to the feed's URL on Impex's
- * recorded HTTP client.
+ * Through a named outbound channel (`deliver_through`), the file is handed to
+ * the channel, which decides how it goes: its transport (http, file, a
+ * partner's SFTP), signing, headers, retries and body policy. The step ends
+ * once the channel has accepted it; the message says when it arrived. Each
+ * feed run hands its file over once, however often the step is retried.
+ * Otherwise the file is POSTed to the feed's URL on Impex's recorded HTTP
+ * client, and the step waits for the answer.
  */
 final class DeliverFeed
 {
     public function __construct(private readonly Impex $impex) {}
 
     /**
-     * @return array{status: int|null}
+     * @return array{status: int}|array{message_id: string, run_id: string} the destination's
+     *                                                                      answer, or the message the channel
+     *                                                                      accepted and the run that sends it
      */
     public function execute(string $asset, string $url, string $channel, string $runId, ?string $through = null): array
     {
@@ -34,13 +39,13 @@ final class DeliverFeed
 
         $result = $this->perform($asset, $url, $channel, $runId, $through);
 
-        FeedDeliveredActionEvent::dispatch($asset, $runId, $result['status']);
+        FeedDeliveredActionEvent::dispatch($asset, $runId, $result['status'] ?? null, $result['message_id'] ?? null);
 
         return $result;
     }
 
     /**
-     * @return array{status: int|null}
+     * @return array{status: int}|array{message_id: string, run_id: string}
      */
     private function perform(string $asset, string $url, string $channel, string $runId, ?string $through): array
     {
@@ -69,7 +74,7 @@ final class DeliverFeed
 
     /**
      * @param  resource  $stream
-     * @return array{status: int|null}
+     * @return array{message_id: string, run_id: string}
      */
     private function through(string $channel, mixed $stream, AssetModel $file, string $url, string $runId): array
     {
@@ -79,6 +84,9 @@ final class DeliverFeed
                 headers: ['Content-Type' => $file->mime_type ?? 'application/octet-stream'],
                 endpoint: $url === '' ? null : $url,
                 id: $file->code,
+                // One per feed run: a retried step finds the message it
+                // already handed over, and the next run sends a new one.
+                idempotencyKey: 'showroom-feed:'.$runId,
                 links: ['run_id' => $runId],
             ));
         } finally {
@@ -87,14 +95,6 @@ final class DeliverFeed
             }
         }
 
-        if ($receipt->failed()) {
-            throw new RuntimeException(sprintf(
-                'The feed could not be delivered through channel "%s": %s',
-                $channel,
-                is_string($receipt->error['message'] ?? null) ? $receipt->error['message'] : 'unknown error',
-            ));
-        }
-
-        return ['status' => $receipt->statusCode];
+        return ['message_id' => $receipt->messageId, 'run_id' => $receipt->runId];
     }
 }
