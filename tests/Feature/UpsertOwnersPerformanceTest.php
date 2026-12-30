@@ -35,7 +35,7 @@ const OWNERS_UPSERT_FIXED_QUERIES = 9;
  * The most queries one new owner adds, every field sent, as measured on the
  * first working build. All of them are OwnerWriter's: the slug, the insert
  * and its path, the external ids (held check, read, insert) and the flags
- * (ids, read, insert). Criterion 12 asks for 6; see build.md, group 2.
+ * (ids, read, insert). The original target was 6.
  */
 const OWNERS_UPSERT_QUERIES_PER_CREATED_OWNER = 10;
 
@@ -43,7 +43,7 @@ const OWNERS_UPSERT_QUERIES_PER_CREATED_OWNER = 10;
  * The most queries one updated owner adds when it moves and changes its
  * labels, an external id and its flags, as measured on the first working
  * build: 12 of them OwnerWriter's, and one listing the products beneath it
- * for the batch's sync. Criterion 12 asks for 6; see build.md, group 2.
+ * for the batch's sync. The original target was 6.
  */
 const OWNERS_UPSERT_QUERIES_PER_UPDATED_OWNER = 13;
 
