@@ -15,11 +15,3 @@ composer.local.overrides.json
 /client/node_modules
 /atrium/node_modules
 /atrium/*.tsbuildinfo
-
-# ringside generated files
-/docs/agent/standards.index.yml
-/docs/agent/standards.summary.md
-/.claude/skills/ring-master-*/
-/.claude/agents/ring-master-*.md
-/.agents/skills/ring-master-*/
-/.agents/agents/ring-master-*.md
