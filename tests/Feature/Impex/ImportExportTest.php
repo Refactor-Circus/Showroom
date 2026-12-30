@@ -27,6 +27,7 @@ use RefactorCircus\Showroom\Domains\Transfer\Events\ProductPagesExportedActionEv
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductPagesExportingActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Mcp\Tools\StartExportTool;
 use RefactorCircus\Showroom\Domains\Transfer\Mcp\Tools\StartImportTool;
+use RefactorCircus\Showroom\Impex\Actions\DeliverFeed;
 use RefactorCircus\Showroom\Tests\Fixtures\Catalog;
 
 beforeEach(function (): void {
@@ -393,7 +394,60 @@ it('delivers a feed through a named Impex channel, the channel\'s way', function
 
     Storage::disk('drops')->assertExists('incoming/'.$result['asset'].'.jsonl');
 
-    expect(MessageModel::query()->where('channel', 'partner-drop')->where('run_id', $run->id)->sole()->transport)->toBe('file');
+    $message = MessageModel::query()->where('channel', 'partner-drop')->where('run_id', $run->id)->sole();
+
+    expect($message->transport)->toBe('file')
+        ->and($message->sent_at)->not->toBeNull()
+        ->and($result['delivery'])->toBe(['message_id' => $message->id, 'run_id' => $message->started_run_id]);
+});
+
+it('hands a feed to its channel once per run, however often the step is retried', function (): void {
+    config()->set('showroom.workflow.require_approval', false);
+    config()->set('impex.channels.partner-hook', [
+        'direction' => 'outbound', 'transport' => 'http', 'options' => ['url' => 'https://partner.example.test/in'],
+    ]);
+    config()->set('showroom.impex.feeds', ['partner' => ['channel' => 'print', 'deliver_through' => 'partner-hook']]);
+    app()->forgetInstance(FlowRegistry::class);
+    Http::fake(['partner.example.test/*' => Http::response()]);
+
+    $this->postJson('/showroom/products', ['identifier' => 'LIVE'])->assertCreated();
+    $this->postJson(importProductPath('LIVE').'/transitions', ['transition' => 'publish'])->assertOk();
+
+    $first = Impex::run('showroom:feed:partner');
+    $result = Impex::result(finishedRun($first->id));
+
+    // The step again, as after a worker that died before recording it.
+    $again = app(DeliverFeed::class)->execute($result['asset'], '', 'showroom-feeds', $first->id, 'partner-hook');
+
+    expect($again)->toBe($result['delivery']);
+    Http::assertSentCount(1);
+
+    $next = Impex::result(finishedRun(Impex::run('showroom:feed:partner')->id));
+
+    expect($next['delivery']['message_id'])->not->toBe($result['delivery']['message_id']);
+    Http::assertSentCount(2);
+});
+
+it('completes a feed its channel accepted, and leaves a failing destination to the channel', function (): void {
+    config()->set('showroom.workflow.require_approval', false);
+    config()->set('impex.channels.partner-hook', [
+        'direction' => 'outbound', 'transport' => 'http', 'options' => ['url' => 'https://partner.example.test/in'],
+        'retry' => ['tries' => 2, 'backoff' => 1],
+    ]);
+    config()->set('showroom.impex.feeds', ['partner' => ['channel' => 'print', 'deliver_through' => 'partner-hook']]);
+    app()->forgetInstance(FlowRegistry::class);
+    Http::fake(['partner.example.test/*' => Http::response('down', 503)]);
+
+    $this->postJson('/showroom/products', ['identifier' => 'LIVE'])->assertCreated();
+    $this->postJson(importProductPath('LIVE').'/transitions', ['transition' => 'publish'])->assertOk();
+
+    $result = Impex::result(finishedRun(Impex::run('showroom:feed:partner')->id));
+    $message = MessageModel::query()->findOrFail($result['delivery']['message_id']);
+
+    // The channel's own two tries, not three handovers.
+    Http::assertSentCount(2);
+    expect($message->failed())->toBeTrue()
+        ->and($message->status_code)->toBe(503);
 });
 
 it('starts imports and exports over MCP', function (): void {

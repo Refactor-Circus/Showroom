@@ -33,7 +33,7 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 | `impex.tries` | `1` | Attempts per import chunk |
 | `impex.export_page_size` | `500` | Products per export page |
 | `impex.export_path` | `showroom/exports` | Folder export files are written under, on the media disk |
-| `impex.feeds` | `[]` | Syndication feeds: `channel`, `format`, `url`, `ledger_channel`, `deliver_through` (an Impex outbound channel to send the file through instead of `POST`ing it to `url`) |
+| `impex.feeds` | `[]` | Syndication feeds: `channel`, `format`, `url`, `ledger_channel`, `deliver_through` (an Impex outbound channel to hand the file to, which sends and retries it, instead of `POST`ing it to `url`) |
 | `impex.webhooks.enabled` | `false` | Offer published products to Impex subscribers as a stream, while `transfers.enabled` is on; once on, every product write is compared with what subscribers last saw |
 | `impex.webhooks.stream` | `showroom.products` | The stream's key |
 | `impex.webhooks.stream_class` | `ProductStream::class` | The stream class registered with Impex; extend `RefactorCircus\Showroom\Impex\Webhooks\ProductStream` to change it |
