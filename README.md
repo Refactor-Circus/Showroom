@@ -493,6 +493,9 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 |---|---|---|---|
 | `showroom.api` | `routes.enabled` | on | The JSON API |
 | `showroom.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `showroom.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `showroom.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `showroom.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `showroom.transfers` | `transfers.enabled` | on | Imports, exports and feeds, run through Impex |
 | `showroom.webhooks` | `impex.webhooks.enabled` | off | The product stream vendors subscribe to. Needs `transfers` as well |
 

@@ -31,7 +31,7 @@ function showroomComposerPackages(string $section): array
  */
 const SHOWROOM_SUITE_REQUIRES = [
     'refactor-circus/impex' => '^4.1',
-    'refactor-circus/keen' => '^4.0',
+    'refactor-circus/keen' => '^4.1',
     'refactor-circus/keystone' => '^4.1',
 ];
 

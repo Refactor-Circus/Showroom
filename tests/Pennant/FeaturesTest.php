@@ -14,7 +14,7 @@ use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledExcepti
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain('showroom.api', 'showroom.mcp', 'showroom.transfers', 'showroom.webhooks');
+    expect(Feature::defined())->toContain('showroom.api', 'showroom.mcp', 'showroom.history.api', 'showroom.history.mcp', 'showroom.cortex', 'showroom.transfers', 'showroom.webhooks');
 });
 
 it('offers transfers and the product stream only while their flags are on', function (): void {

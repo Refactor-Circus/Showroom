@@ -35,6 +35,11 @@ class ShowroomServiceProvider extends PackageServiceProvider
             ->label('Showroom')
             ->server(ShowroomServer::class)
             ->authorization()
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true)
             ->feature('transfers', config: 'transfers.enabled', default: true)
             ->feature('webhooks', config: 'impex.webhooks.enabled', default: false, everyone: true, strict: true);
     }
