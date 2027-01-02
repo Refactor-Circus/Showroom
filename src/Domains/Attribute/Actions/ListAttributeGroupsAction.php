@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Attribute\Data\ListAttributeGroupsData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
+use Throwable;
 
 final class ListAttributeGroupsAction
 {
@@ -19,7 +21,13 @@ final class ListAttributeGroupsAction
     {
         AttributeGroupsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            AttributeGroupsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         AttributeGroupsListedActionEvent::dispatch($result);
 

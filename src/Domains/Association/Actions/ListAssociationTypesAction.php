@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Association\Data\ListAssociationTypesData;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
+use Throwable;
 
 final class ListAssociationTypesAction
 {
@@ -19,7 +21,13 @@ final class ListAssociationTypesAction
     {
         AssociationTypesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            AssociationTypesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         AssociationTypesListedActionEvent::dispatch($result);
 

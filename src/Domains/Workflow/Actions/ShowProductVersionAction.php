@@ -7,9 +7,11 @@ namespace RefactorCircus\Showroom\Domains\Workflow\Actions;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionShownActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
+use Throwable;
 
 final class ShowProductVersionAction
 {
@@ -25,7 +27,13 @@ final class ShowProductVersionAction
     {
         ProductVersionShowingActionEvent::dispatch($product, $version);
 
-        $result = $this->perform($product, $version);
+        try {
+            $result = $this->perform($product, $version);
+        } catch (Throwable $exception) {
+            ProductVersionShowingFailedActionEvent::dispatch($exception, $product, $version);
+
+            throw $exception;
+        }
 
         ProductVersionShownActionEvent::dispatch($product, $result);
 

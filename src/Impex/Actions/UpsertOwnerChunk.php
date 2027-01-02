@@ -9,6 +9,8 @@ use RefactorCircus\Showroom\Domains\Owner\Actions\UpsertOwnersAction;
 use RefactorCircus\Showroom\Domains\Owner\Data\UpsertOwnersData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\OwnerChunkUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\OwnerChunkUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\OwnerChunkUpsertingFailedActionEvent;
+use Throwable;
 
 /**
  * Writes one chunk of an owner upsert run with a single call to
@@ -31,7 +33,13 @@ final class UpsertOwnerChunk
     {
         OwnerChunkUpsertingActionEvent::dispatch($chunk);
 
-        $result = $this->perform($chunk);
+        try {
+            $result = $this->perform($chunk);
+        } catch (Throwable $exception) {
+            OwnerChunkUpsertingFailedActionEvent::dispatch($exception, $chunk);
+
+            throw $exception;
+        }
 
         OwnerChunkUpsertedActionEvent::dispatch($result);
 

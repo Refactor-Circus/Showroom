@@ -20,16 +20,20 @@ use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatedActio
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatedEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatingActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatingEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionSavedEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionSavingEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsUpsertingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Exceptions\AttributeHasNoOptionsException;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
 use RefactorCircus\Showroom\Support\KeyNormalizer;
+use Throwable;
 
 /**
  * Creates and updates a batch of attribute options from records
@@ -109,7 +113,13 @@ final class UpsertAttributeOptionsAction
     {
         AttributeOptionsUpsertingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            AttributeOptionsUpsertingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         AttributeOptionsUpsertedActionEvent::dispatch($result);
 
@@ -383,6 +393,7 @@ final class UpsertAttributeOptionsAction
                 try {
                     DB::transaction(fn (): bool => AttributeOptionModel::query()->insert($option->getAttributes()));
                 } catch (QueryException $exception) {
+                    AttributeOptionCreatingFailedActionEvent::dispatch($exception, ...$creates[$index]);
                     $this->failWith($index, $records[$index], $exception);
 
                     continue;
@@ -445,6 +456,7 @@ final class UpsertAttributeOptionsAction
                 });
             } catch (QueryException $exception) {
                 $option->setRawAttributes($attributes, true);
+                AttributeOptionUpdatingFailedActionEvent::dispatch($exception, $option, $data);
                 $this->failWith($index, $records[$index], $exception);
 
                 continue;

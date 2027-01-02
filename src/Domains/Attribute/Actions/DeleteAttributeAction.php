@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Exceptions\AttributeLabelsFamiliesException;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
 use RefactorCircus\Showroom\Jobs\PurgeAttributeValues;
+use Throwable;
 
 final class DeleteAttributeAction
 {
@@ -21,7 +23,13 @@ final class DeleteAttributeAction
     {
         AttributeDeletingActionEvent::dispatch($attribute);
 
-        $result = $this->perform($attribute);
+        try {
+            $result = $this->perform($attribute);
+        } catch (Throwable $exception) {
+            AttributeDeletingFailedActionEvent::dispatch($exception, $attribute);
+
+            throw $exception;
+        }
 
         AttributeDeletedActionEvent::dispatch($result);
 

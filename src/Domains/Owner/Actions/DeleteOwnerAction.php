@@ -10,8 +10,10 @@ use RefactorCircus\Showroom\Domains\ExternalId\Services\ExternalIds;
 use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
+use Throwable;
 
 final class DeleteOwnerAction
 {
@@ -19,7 +21,13 @@ final class DeleteOwnerAction
     {
         OwnerDeletingActionEvent::dispatch($owner);
 
-        $result = $this->perform($owner);
+        try {
+            $result = $this->perform($owner);
+        } catch (Throwable $exception) {
+            OwnerDeletingFailedActionEvent::dispatch($exception, $owner);
+
+            throw $exception;
+        }
 
         OwnerDeletedActionEvent::dispatch($result);
 

@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Association\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
+use Throwable;
 
 final class DeleteAssociationTypeAction
 {
@@ -16,7 +18,13 @@ final class DeleteAssociationTypeAction
     {
         AssociationTypeDeletingActionEvent::dispatch($associationType);
 
-        $result = $this->perform($associationType);
+        try {
+            $result = $this->perform($associationType);
+        } catch (Throwable $exception) {
+            AssociationTypeDeletingFailedActionEvent::dispatch($exception, $associationType);
+
+            throw $exception;
+        }
 
         AssociationTypeDeletedActionEvent::dispatch($result);
 

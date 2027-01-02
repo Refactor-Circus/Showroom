@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Channel\Data\UpdateLocaleData;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\LocaleModel;
+use Throwable;
 
 final class UpdateLocaleAction
 {
@@ -16,7 +18,13 @@ final class UpdateLocaleAction
     {
         LocaleUpdatingActionEvent::dispatch($locale, $data);
 
-        $result = $this->perform($locale, $data);
+        try {
+            $result = $this->perform($locale, $data);
+        } catch (Throwable $exception) {
+            LocaleUpdatingFailedActionEvent::dispatch($exception, $locale, $data);
+
+            throw $exception;
+        }
 
         LocaleUpdatedActionEvent::dispatch($result);
 

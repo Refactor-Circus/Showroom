@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Association\Data\CreateAssociationTypeData;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
+use Throwable;
 
 final class CreateAssociationTypeAction
 {
@@ -16,7 +18,13 @@ final class CreateAssociationTypeAction
     {
         AssociationTypeCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            AssociationTypeCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         AssociationTypeCreatedActionEvent::dispatch($result);
 

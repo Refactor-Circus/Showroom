@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Attribute\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Exceptions\AttributeGroupNotEmptyException;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
+use Throwable;
 
 final class DeleteAttributeGroupAction
 {
@@ -16,7 +18,13 @@ final class DeleteAttributeGroupAction
     {
         AttributeGroupDeletingActionEvent::dispatch($group);
 
-        $result = $this->perform($group);
+        try {
+            $result = $this->perform($group);
+        } catch (Throwable $exception) {
+            AttributeGroupDeletingFailedActionEvent::dispatch($exception, $group);
+
+            throw $exception;
+        }
 
         AttributeGroupDeletedActionEvent::dispatch($result);
 

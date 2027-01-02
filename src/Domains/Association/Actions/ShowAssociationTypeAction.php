@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Showroom\Domains\Association\Actions;
 
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeShownActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
+use Throwable;
 
 final class ShowAssociationTypeAction
 {
@@ -14,7 +16,13 @@ final class ShowAssociationTypeAction
     {
         AssociationTypeShowingActionEvent::dispatch($associationType);
 
-        $result = $this->perform($associationType);
+        try {
+            $result = $this->perform($associationType);
+        } catch (Throwable $exception) {
+            AssociationTypeShowingFailedActionEvent::dispatch($exception, $associationType);
+
+            throw $exception;
+        }
 
         AssociationTypeShownActionEvent::dispatch($result);
 

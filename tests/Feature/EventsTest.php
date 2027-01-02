@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
+use RefactorCircus\Keystone\Contracts\ActionFailedEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
@@ -72,14 +73,14 @@ it('maps every Eloquent hook of every model to its own event', function (): void
     expect($models)->toHaveCount(20);
 });
 
-it('fires one starting and one finished event for every Action', function (): void {
+it('fires one starting, one finished and one failed event for every Action', function (): void {
     $actions = glob(dirname(__DIR__, 2).'/src/Domains/*/Actions/*.php') ?: [];
 
     // A batch writing each record itself fires, beside its own pair, the
     // pair of the single Action that record stands for.
     $onBehalf = [
-        'UpsertOwnersAction.php' => ['OwnerCreatingActionEvent', 'OwnerCreatedActionEvent', 'OwnerUpdatingActionEvent', 'OwnerUpdatedActionEvent'],
-        'UpsertAttributeOptionsAction.php' => ['AttributeOptionCreatingActionEvent', 'AttributeOptionCreatedActionEvent', 'AttributeOptionUpdatingActionEvent', 'AttributeOptionUpdatedActionEvent'],
+        'UpsertOwnersAction.php' => ['OwnerCreatingFailedActionEvent', 'OwnerUpdatingFailedActionEvent', 'OwnerCreatingActionEvent', 'OwnerCreatedActionEvent', 'OwnerUpdatingActionEvent', 'OwnerUpdatedActionEvent'],
+        'UpsertAttributeOptionsAction.php' => ['AttributeOptionCreatingFailedActionEvent', 'AttributeOptionUpdatingFailedActionEvent', 'AttributeOptionCreatingActionEvent', 'AttributeOptionCreatedActionEvent', 'AttributeOptionUpdatingActionEvent', 'AttributeOptionUpdatedActionEvent'],
     ];
 
     foreach ($actions as $path) {
@@ -88,13 +89,14 @@ it('fires one starting and one finished event for every Action', function (): vo
         preg_match_all('/(\w+ActionEvent)::dispatch/', $source, $matches);
         $matches[1] = array_values(array_diff($matches[1], $onBehalf[basename($path)] ?? []));
 
-        expect($matches[1])->toHaveCount(2, basename($path).' should dispatch exactly two action events');
+        expect($matches[1])->toHaveCount(3, basename($path).' should dispatch exactly three action events');
 
         $namespace = 'RefactorCircus\\Showroom\\Domains\\'.basename(dirname($path, 2)).'\\Events\\';
 
-        [$starting, $finished] = array_map(fn (string $event): string => $namespace.$event, $matches[1]);
+        [$starting, $failed, $finished] = array_map(fn (string $event): string => $namespace.$event, $matches[1]);
 
         expect(is_subclass_of($starting, ActionStartingEvent::class))->toBeTrue(basename($path).' starts with '.$starting)
+            ->and(is_subclass_of($failed, ActionFailedEvent::class))->toBeTrue(basename($path).' fails with '.$failed)
             ->and(is_subclass_of($finished, ActionFinishedEvent::class))->toBeTrue(basename($path).' finishes with '.$finished);
     }
 
@@ -149,10 +151,13 @@ it('fires the owner batch\'s own pair around the batch, and each written owner\'
 
     expect($matches[1])->toBe([
         'OwnersUpsertingActionEvent',
+        'OwnersUpsertingFailedActionEvent',
         'OwnersUpsertedActionEvent',
         'OwnerCreatingActionEvent',
+        'OwnerCreatingFailedActionEvent',
         'OwnerCreatedActionEvent',
         'OwnerUpdatingActionEvent',
+        'OwnerUpdatingFailedActionEvent',
         'OwnerUpdatedActionEvent',
     ])
         ->and(is_subclass_of(OwnersUpsertingActionEvent::class, ActionStartingEvent::class))->toBeTrue()
@@ -166,10 +171,13 @@ it('fires the option batch\'s own pair around the batch, and each written option
 
     expect($matches[1])->toBe([
         'AttributeOptionsUpsertingActionEvent',
+        'AttributeOptionsUpsertingFailedActionEvent',
         'AttributeOptionsUpsertedActionEvent',
         'AttributeOptionCreatingActionEvent',
+        'AttributeOptionCreatingFailedActionEvent',
         'AttributeOptionCreatedActionEvent',
         'AttributeOptionUpdatingActionEvent',
+        'AttributeOptionUpdatingFailedActionEvent',
         'AttributeOptionUpdatedActionEvent',
     ])
         ->and(is_subclass_of(AttributeOptionsUpsertingActionEvent::class, ActionStartingEvent::class))->toBeTrue()

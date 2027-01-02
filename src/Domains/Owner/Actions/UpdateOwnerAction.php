@@ -13,11 +13,13 @@ use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Owner\Data\UpdateOwnerData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Domains\Owner\Services\OwnerWriter;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Support\Slugs;
+use Throwable;
 
 final class UpdateOwnerAction
 {
@@ -42,7 +44,13 @@ final class UpdateOwnerAction
     {
         OwnerUpdatingActionEvent::dispatch($owner, $data);
 
-        $result = $this->perform($owner, $data);
+        try {
+            $result = $this->perform($owner, $data);
+        } catch (Throwable $exception) {
+            OwnerUpdatingFailedActionEvent::dispatch($exception, $owner, $data);
+
+            throw $exception;
+        }
 
         OwnerUpdatedActionEvent::dispatch($result);
 

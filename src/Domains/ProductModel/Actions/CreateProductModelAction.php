@@ -14,7 +14,9 @@ use RefactorCircus\Showroom\Domains\Owner\Concerns\AssignsOwners;
 use RefactorCircus\Showroom\Domains\ProductModel\Data\CreateProductModelData;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
+use Throwable;
 
 final class CreateProductModelAction
 {
@@ -29,7 +31,13 @@ final class CreateProductModelAction
     {
         ProductModelCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ProductModelCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ProductModelCreatedActionEvent::dispatch($result);
 

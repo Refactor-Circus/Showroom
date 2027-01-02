@@ -9,9 +9,11 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Showroom\Domains\Attribute\Data\CreateAttributeOptionData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Exceptions\AttributeHasNoOptionsException;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
+use Throwable;
 
 final class CreateAttributeOptionAction
 {
@@ -22,7 +24,13 @@ final class CreateAttributeOptionAction
     {
         AttributeOptionCreatingActionEvent::dispatch($attribute, $data);
 
-        $result = $this->perform($attribute, $data);
+        try {
+            $result = $this->perform($attribute, $data);
+        } catch (Throwable $exception) {
+            AttributeOptionCreatingFailedActionEvent::dispatch($exception, $attribute, $data);
+
+            throw $exception;
+        }
 
         AttributeOptionCreatedActionEvent::dispatch($result);
 

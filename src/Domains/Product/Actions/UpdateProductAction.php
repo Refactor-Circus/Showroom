@@ -21,10 +21,12 @@ use RefactorCircus\Showroom\Domains\Product\Data\UpdateProductData;
 use RefactorCircus\Showroom\Domains\Product\Enums\ProductStatus;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Product\Services\EffectiveEnabled;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
+use Throwable;
 
 final class UpdateProductAction
 {
@@ -47,7 +49,13 @@ final class UpdateProductAction
     {
         ProductUpdatingActionEvent::dispatch($product, $data);
 
-        $result = $this->perform($product, $data);
+        try {
+            $result = $this->perform($product, $data);
+        } catch (Throwable $exception) {
+            ProductUpdatingFailedActionEvent::dispatch($exception, $product, $data);
+
+            throw $exception;
+        }
 
         ProductUpdatedActionEvent::dispatch($result);
 

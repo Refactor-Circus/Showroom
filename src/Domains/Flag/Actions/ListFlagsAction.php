@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Flag\Data\ListFlagsData;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Models\FlagModel;
+use Throwable;
 
 final class ListFlagsAction
 {
@@ -19,7 +21,13 @@ final class ListFlagsAction
     {
         FlagsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            FlagsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         FlagsListedActionEvent::dispatch($result);
 

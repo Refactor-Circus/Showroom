@@ -18,6 +18,8 @@ Publish with `php artisan vendor:publish --tag="showroom-config"`.
 | `audit.enabled` | `true` | Keen, a dependency, records Showroom's changes; Showroom serves its history through Keen, `GET /showroom/history` and `list-showroom-history-tool` (`SHOWROOM_AUDIT_ENABLED`); `false` keeps Showroom out of the audit log, and the route answers `404` and the tool is not offered |
 | `keen.history.routes` | `true` | Whether Showroom registers `GET /showroom/history` (`SHOWROOM_KEEN_HISTORY_ROUTES`); only the boolean `true` serves it. Re-run `route:cache` after changing it |
 | `keen.history.mcp` | `true` | Whether the MCP server offers `list-showroom-history-tool` (`SHOWROOM_KEEN_HISTORY_MCP`); only the boolean `true` offers it |
+| `spotlight.enabled` | `true` | With Spotlight installed, track the events below for signed-in users (`SHOWROOM_SPOTLIGHT_ENABLED`); the starting value of the `showroom.spotlight` flag |
+| `spotlight.events` | 52 events | The events Spotlight tracks, by class, and the name of each in your analytics |
 | `cortex.enabled` | `true` | When refactor-circus/cortex is installed, Cortex offers Showroom's server and tools itself, reading these keys; `false` keeps Showroom out of Cortex (`SHOWROOM_CORTEX_ENABLED`) |
 | `cortex.server` | `showroom` | Server name in Cortex |
 | `cortex.tools` | `null` | Tool names Cortex offers, or `null` for all |

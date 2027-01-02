@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use RefactorCircus\Showroom\Domains\Attribute\Data\ListAttributesData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
+use Throwable;
 
 final class ListAttributesAction
 {
@@ -20,7 +22,13 @@ final class ListAttributesAction
     {
         AttributesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            AttributesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         AttributesListedActionEvent::dispatch($result);
 

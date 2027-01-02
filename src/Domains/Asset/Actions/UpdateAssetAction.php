@@ -10,8 +10,10 @@ use RefactorCircus\Showroom\Domains\Asset\Concerns\StoresAssetFiles;
 use RefactorCircus\Showroom\Domains\Asset\Data\UpdateAssetData;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetStorage;
+use Throwable;
 
 final class UpdateAssetAction
 {
@@ -26,7 +28,13 @@ final class UpdateAssetAction
     {
         AssetUpdatingActionEvent::dispatch($asset, $data);
 
-        $result = $this->perform($asset, $data);
+        try {
+            $result = $this->perform($asset, $data);
+        } catch (Throwable $exception) {
+            AssetUpdatingFailedActionEvent::dispatch($exception, $asset, $data);
+
+            throw $exception;
+        }
 
         AssetUpdatedActionEvent::dispatch($result);
 

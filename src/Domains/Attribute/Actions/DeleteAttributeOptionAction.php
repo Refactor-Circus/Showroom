@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Attribute\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
 use RefactorCircus\Showroom\Jobs\PurgeAttributeValues;
+use Throwable;
 
 final class DeleteAttributeOptionAction
 {
@@ -16,7 +18,13 @@ final class DeleteAttributeOptionAction
     {
         AttributeOptionDeletingActionEvent::dispatch($option);
 
-        $result = $this->perform($option);
+        try {
+            $result = $this->perform($option);
+        } catch (Throwable $exception) {
+            AttributeOptionDeletingFailedActionEvent::dispatch($exception, $option);
+
+            throw $exception;
+        }
 
         AttributeOptionDeletedActionEvent::dispatch($result);
 

@@ -8,10 +8,12 @@ use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Product\Data\ListProductsData;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Product\Services\EffectiveEnabled;
 use RefactorCircus\Showroom\Domains\Search\Contracts\SearchEngine;
 use RefactorCircus\Showroom\Domains\Search\Support\ProductPage;
+use Throwable;
 
 /**
  * Lists and searches products through the configured search engine.
@@ -27,7 +29,13 @@ final class ListProductsAction
     {
         ProductsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            ProductsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         ProductsListedActionEvent::dispatch($result);
 

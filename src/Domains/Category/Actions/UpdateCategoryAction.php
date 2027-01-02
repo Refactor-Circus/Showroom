@@ -10,10 +10,12 @@ use RefactorCircus\Keystone\Data\Missing;
 use RefactorCircus\Showroom\Domains\Category\Data\UpdateCategoryData;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Support\Concerns\MovesInTree;
+use Throwable;
 
 final class UpdateCategoryAction
 {
@@ -28,7 +30,13 @@ final class UpdateCategoryAction
     {
         CategoryUpdatingActionEvent::dispatch($category, $data);
 
-        $result = $this->perform($category, $data);
+        try {
+            $result = $this->perform($category, $data);
+        } catch (Throwable $exception) {
+            CategoryUpdatingFailedActionEvent::dispatch($exception, $category, $data);
+
+            throw $exception;
+        }
 
         CategoryUpdatedActionEvent::dispatch($result);
 

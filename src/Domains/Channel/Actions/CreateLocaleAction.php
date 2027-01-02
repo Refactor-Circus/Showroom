@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Channel\Data\CreateLocaleData;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\LocaleModel;
+use Throwable;
 
 final class CreateLocaleAction
 {
@@ -16,7 +18,13 @@ final class CreateLocaleAction
     {
         LocaleCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            LocaleCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         LocaleCreatedActionEvent::dispatch($result);
 

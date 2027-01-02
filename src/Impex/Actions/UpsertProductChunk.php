@@ -9,6 +9,8 @@ use RefactorCircus\Showroom\Domains\Product\Actions\UpsertProductsAction;
 use RefactorCircus\Showroom\Domains\Product\Data\UpsertProductsData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductChunkUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductChunkUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ProductChunkUpsertingFailedActionEvent;
+use Throwable;
 
 /**
  * Writes one chunk of an import or upsert run with a single call to
@@ -30,7 +32,13 @@ final class UpsertProductChunk
     {
         ProductChunkUpsertingActionEvent::dispatch($chunk);
 
-        $result = $this->perform($chunk);
+        try {
+            $result = $this->perform($chunk);
+        } catch (Throwable $exception) {
+            ProductChunkUpsertingFailedActionEvent::dispatch($exception, $chunk);
+
+            throw $exception;
+        }
 
         ProductChunkUpsertedActionEvent::dispatch($result);
 

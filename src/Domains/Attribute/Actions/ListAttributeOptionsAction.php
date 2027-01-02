@@ -8,9 +8,11 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Attribute\Data\ListAttributeOptionsData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Exceptions\AttributeHasNoOptionsException;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
+use Throwable;
 
 final class ListAttributeOptionsAction
 {
@@ -21,7 +23,13 @@ final class ListAttributeOptionsAction
     {
         AttributeOptionsListingActionEvent::dispatch($attribute, $filters);
 
-        $result = $this->perform($attribute, $filters);
+        try {
+            $result = $this->perform($attribute, $filters);
+        } catch (Throwable $exception) {
+            AttributeOptionsListingFailedActionEvent::dispatch($exception, $attribute, $filters);
+
+            throw $exception;
+        }
 
         AttributeOptionsListedActionEvent::dispatch($attribute, $result);
 

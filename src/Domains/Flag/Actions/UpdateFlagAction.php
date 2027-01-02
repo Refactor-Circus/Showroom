@@ -11,7 +11,9 @@ use RefactorCircus\Showroom\Domains\Flag\Data\UpdateFlagData;
 use RefactorCircus\Showroom\Domains\Flag\Enums\FlagSubject;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Models\FlagModel;
+use Throwable;
 
 final class UpdateFlagAction
 {
@@ -22,7 +24,13 @@ final class UpdateFlagAction
     {
         FlagUpdatingActionEvent::dispatch($flag, $data);
 
-        $result = $this->perform($flag, $data);
+        try {
+            $result = $this->perform($flag, $data);
+        } catch (Throwable $exception) {
+            FlagUpdatingFailedActionEvent::dispatch($exception, $flag, $data);
+
+            throw $exception;
+        }
 
         FlagUpdatedActionEvent::dispatch($result);
 

@@ -10,9 +10,11 @@ use RefactorCircus\Showroom\Domains\Channel\Concerns\WritesChannels;
 use RefactorCircus\Showroom\Domains\Channel\Data\CreateChannelData;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
+use Throwable;
 
 final class CreateChannelAction
 {
@@ -25,7 +27,13 @@ final class CreateChannelAction
     {
         ChannelCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ChannelCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ChannelCreatedActionEvent::dispatch($result);
 

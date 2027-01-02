@@ -13,7 +13,9 @@ use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Workflow\Data\RevertProductData;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductRevertedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductRevertingActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductRevertingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
+use Throwable;
 
 final class RevertProductAction
 {
@@ -30,7 +32,13 @@ final class RevertProductAction
     {
         ProductRevertingActionEvent::dispatch($product, $data);
 
-        $result = $this->perform($product, $data);
+        try {
+            $result = $this->perform($product, $data);
+        } catch (Throwable $exception) {
+            ProductRevertingFailedActionEvent::dispatch($exception, $product, $data);
+
+            throw $exception;
+        }
 
         ProductRevertedActionEvent::dispatch($result, $data);
 

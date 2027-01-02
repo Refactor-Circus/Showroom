@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Family\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
+use Throwable;
 
 final class DeleteFamilyVariantAction
 {
@@ -16,7 +18,13 @@ final class DeleteFamilyVariantAction
     {
         FamilyVariantDeletingActionEvent::dispatch($familyVariant);
 
-        $result = $this->perform($familyVariant);
+        try {
+            $result = $this->perform($familyVariant);
+        } catch (Throwable $exception) {
+            FamilyVariantDeletingFailedActionEvent::dispatch($exception, $familyVariant);
+
+            throw $exception;
+        }
 
         FamilyVariantDeletedActionEvent::dispatch($result);
 

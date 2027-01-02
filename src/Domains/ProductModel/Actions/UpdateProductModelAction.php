@@ -14,8 +14,10 @@ use RefactorCircus\Showroom\Domains\Owner\Concerns\AssignsOwners;
 use RefactorCircus\Showroom\Domains\ProductModel\Data\UpdateProductModelData;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
+use Throwable;
 
 final class UpdateProductModelAction
 {
@@ -32,7 +34,13 @@ final class UpdateProductModelAction
     {
         ProductModelUpdatingActionEvent::dispatch($productModel, $data);
 
-        $result = $this->perform($productModel, $data);
+        try {
+            $result = $this->perform($productModel, $data);
+        } catch (Throwable $exception) {
+            ProductModelUpdatingFailedActionEvent::dispatch($exception, $productModel, $data);
+
+            throw $exception;
+        }
 
         ProductModelUpdatedActionEvent::dispatch($result);
 

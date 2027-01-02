@@ -10,8 +10,10 @@ use RefactorCircus\Showroom\Domains\Family\Concerns\WritesFamilyVariantLevels;
 use RefactorCircus\Showroom\Domains\Family\Data\CreateFamilyVariantData;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
+use Throwable;
 
 final class CreateFamilyVariantAction
 {
@@ -24,7 +26,13 @@ final class CreateFamilyVariantAction
     {
         FamilyVariantCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            FamilyVariantCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         FamilyVariantCreatedActionEvent::dispatch($result);
 

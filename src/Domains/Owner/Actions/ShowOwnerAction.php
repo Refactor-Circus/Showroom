@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Owner\Actions;
 use Illuminate\Database\Eloquent\Collection;
 use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerShownActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
+use Throwable;
 
 final class ShowOwnerAction
 {
@@ -18,7 +20,13 @@ final class ShowOwnerAction
     {
         OwnerShowingActionEvent::dispatch($owner);
 
-        $result = $this->perform($owner);
+        try {
+            $result = $this->perform($owner);
+        } catch (Throwable $exception) {
+            OwnerShowingFailedActionEvent::dispatch($exception, $owner);
+
+            throw $exception;
+        }
 
         OwnerShownActionEvent::dispatch($result);
 

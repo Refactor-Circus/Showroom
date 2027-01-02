@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Flag\Data\CreateFlagData;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Models\FlagModel;
+use Throwable;
 
 final class CreateFlagAction
 {
@@ -16,7 +18,13 @@ final class CreateFlagAction
     {
         FlagCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            FlagCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         FlagCreatedActionEvent::dispatch($result);
 

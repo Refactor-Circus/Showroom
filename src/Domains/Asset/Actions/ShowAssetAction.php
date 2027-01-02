@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Showroom\Domains\Asset\Actions;
 
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetShownActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
+use Throwable;
 
 final class ShowAssetAction
 {
@@ -14,7 +16,13 @@ final class ShowAssetAction
     {
         AssetShowingActionEvent::dispatch($asset);
 
-        $result = $this->perform($asset);
+        try {
+            $result = $this->perform($asset);
+        } catch (Throwable $exception) {
+            AssetShowingFailedActionEvent::dispatch($exception, $asset);
+
+            throw $exception;
+        }
 
         AssetShownActionEvent::dispatch($result);
 

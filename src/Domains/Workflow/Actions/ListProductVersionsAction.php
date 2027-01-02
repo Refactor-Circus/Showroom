@@ -9,7 +9,9 @@ use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Workflow\Data\ListProductVersionsData;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductVersionsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel;
+use Throwable;
 
 final class ListProductVersionsAction
 {
@@ -22,7 +24,13 @@ final class ListProductVersionsAction
     {
         ProductVersionsListingActionEvent::dispatch($product, $filters);
 
-        $result = $this->perform($product, $filters);
+        try {
+            $result = $this->perform($product, $filters);
+        } catch (Throwable $exception) {
+            ProductVersionsListingFailedActionEvent::dispatch($exception, $product, $filters);
+
+            throw $exception;
+        }
 
         ProductVersionsListedActionEvent::dispatch($product, $result);
 

@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Channel\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Showroom\Jobs\PurgeValueSlots;
+use Throwable;
 
 final class DeleteChannelAction
 {
@@ -16,7 +18,13 @@ final class DeleteChannelAction
     {
         ChannelDeletingActionEvent::dispatch($channel);
 
-        $result = $this->perform($channel);
+        try {
+            $result = $this->perform($channel);
+        } catch (Throwable $exception) {
+            ChannelDeletingFailedActionEvent::dispatch($exception, $channel);
+
+            throw $exception;
+        }
 
         ChannelDeletedActionEvent::dispatch($result);
 

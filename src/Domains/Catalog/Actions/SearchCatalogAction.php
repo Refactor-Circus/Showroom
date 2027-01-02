@@ -17,10 +17,12 @@ use RefactorCircus\Showroom\Domains\Catalog\Data\SearchHit;
 use RefactorCircus\Showroom\Domains\Catalog\Enums\SearchType;
 use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogSearchedActionEvent;
 use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogSearchingActionEvent;
+use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogSearchingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
+use Throwable;
 
 final class SearchCatalogAction
 {
@@ -35,7 +37,13 @@ final class SearchCatalogAction
     {
         CatalogSearchingActionEvent::dispatch($data);
 
-        $hits = $this->perform($data, $user);
+        try {
+            $hits = $this->perform($data, $user);
+        } catch (Throwable $exception) {
+            CatalogSearchingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         CatalogSearchedActionEvent::dispatch($data, $hits);
 

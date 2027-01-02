@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Events\FlagDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Models\FlagModel;
 use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
+use Throwable;
 
 final class DeleteFlagAction
 {
@@ -20,7 +22,13 @@ final class DeleteFlagAction
     {
         FlagDeletingActionEvent::dispatch($flag);
 
-        $result = $this->perform($flag);
+        try {
+            $result = $this->perform($flag);
+        } catch (Throwable $exception) {
+            FlagDeletingFailedActionEvent::dispatch($exception, $flag);
+
+            throw $exception;
+        }
 
         FlagDeletedActionEvent::dispatch($result);
 

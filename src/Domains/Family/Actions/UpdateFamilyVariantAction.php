@@ -11,7 +11,9 @@ use RefactorCircus\Showroom\Domains\Family\Concerns\WritesFamilyVariantLevels;
 use RefactorCircus\Showroom\Domains\Family\Data\UpdateFamilyVariantData;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
+use Throwable;
 
 final class UpdateFamilyVariantAction
 {
@@ -24,7 +26,13 @@ final class UpdateFamilyVariantAction
     {
         FamilyVariantUpdatingActionEvent::dispatch($familyVariant, $data);
 
-        $result = $this->perform($familyVariant, $data);
+        try {
+            $result = $this->perform($familyVariant, $data);
+        } catch (Throwable $exception) {
+            FamilyVariantUpdatingFailedActionEvent::dispatch($exception, $familyVariant, $data);
+
+            throw $exception;
+        }
 
         FamilyVariantUpdatedActionEvent::dispatch($result);
 

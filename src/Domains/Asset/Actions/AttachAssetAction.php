@@ -9,8 +9,10 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Showroom\Domains\Asset\Data\AttachAssetData;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetAttachedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetAttachingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetAttachingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetLinks;
+use Throwable;
 
 final class AttachAssetAction
 {
@@ -23,7 +25,13 @@ final class AttachAssetAction
     {
         AssetAttachingActionEvent::dispatch($asset, $data);
 
-        $result = $this->perform($asset, $data);
+        try {
+            $result = $this->perform($asset, $data);
+        } catch (Throwable $exception) {
+            AssetAttachingFailedActionEvent::dispatch($exception, $asset, $data);
+
+            throw $exception;
+        }
 
         AssetAttachedActionEvent::dispatch($result, $data);
 

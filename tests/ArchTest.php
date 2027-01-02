@@ -125,8 +125,8 @@ arch('every use case is reachable from the HTTP API and MCP')
     ->expect(fn (): array => parityGaps())
     ->toBeEmpty();
 
-arch('every action dispatches a starting and a finished event')
-    ->expect(fn (): array => Arch::actionEventGaps(SHOWROOM_ACTIONS))
+arch('every action dispatches a starting, a finished and a failed event')
+    ->expect(fn (): array => Arch::actionEventGaps(SHOWROOM_ACTIONS, failed: true))
     ->toBeEmpty();
 
 arch('actions write inside a transaction')

@@ -10,7 +10,9 @@ use RefactorCircus\Showroom\Domains\Owner\Concerns\WritesOwnerTypes;
 use RefactorCircus\Showroom\Domains\Owner\Data\UpdateOwnerTypeData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
+use Throwable;
 
 final class UpdateOwnerTypeAction
 {
@@ -20,7 +22,13 @@ final class UpdateOwnerTypeAction
     {
         OwnerTypeUpdatingActionEvent::dispatch($ownerType, $data);
 
-        $result = $this->perform($ownerType, $data);
+        try {
+            $result = $this->perform($ownerType, $data);
+        } catch (Throwable $exception) {
+            OwnerTypeUpdatingFailedActionEvent::dispatch($exception, $ownerType, $data);
+
+            throw $exception;
+        }
 
         OwnerTypeUpdatedActionEvent::dispatch($result);
 
