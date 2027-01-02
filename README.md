@@ -498,6 +498,7 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 | `showroom.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `showroom.transfers` | `transfers.enabled` | on | Imports, exports and feeds, run through Impex |
 | `showroom.webhooks` | `impex.webhooks.enabled` | off | The product stream vendors subscribe to. Needs `transfers` as well |
+| `showroom.keen` | `audit.enabled` | on | Keen recording this package's changes, and serving their history. One value for everyone |
 | `showroom.spotlight` | `spotlight.enabled` | on | Tracking this package's events with Spotlight, when it is installed |
 
 `Feature::for(null)->activate('showroom.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('showroom.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. `showroom.webhooks` has one value for everyone. A published `showroom.impex.enabled` of `false` keeps transfers and webhooks off whatever their flags say.

@@ -263,6 +263,9 @@ return [
     |                      by default (SHOWROOM_KEEN_HISTORY_MCP); only the
     |                      boolean true offers it.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `showroom.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [

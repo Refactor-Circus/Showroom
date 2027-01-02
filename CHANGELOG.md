@@ -4,6 +4,7 @@
 
 ### Added
 
+- Keen's audit of Showroom is behind the `showroom.keen` feature, on by default: with Pennant the flag decides, without it `showroom.audit.enabled` (`SHOWROOM_AUDIT_ENABLED`) does, as before.
 - Every feature can be turned on and off with a [Laravel Pennant](https://laravel.com/docs/pennant) flag, `showroom.{feature}`, starting at its config switch. Without Pennant the config switches decide, as before. See "Features" in the README.
 - Requires `refactor-circus/impex` `^4.1`.
 - Every action fires a failed event, `...FailedActionEvent`, when it throws. The exception still reaches the caller.
