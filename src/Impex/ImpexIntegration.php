@@ -13,6 +13,7 @@ use RefactorCircus\Impex\Domains\Run\Enums\RunTrigger;
 use RefactorCircus\Impex\Domains\Run\Models\RunModel;
 use RefactorCircus\Impex\Domains\Subscription\Services\StreamRegistry;
 use RefactorCircus\Impex\Impex;
+use RefactorCircus\Keystone\Features\Features;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException;
 use RefactorCircus\Showroom\Impex\Flows\ExportProductsFlow;
@@ -31,7 +32,7 @@ use RefactorCircus\Showroom\Impex\Webhooks\TopicMap;
  * Registers Showroom's flows with Impex, which Showroom requires.
  *
  * Imports, exports, feeds and product webhooks run through Impex while
- * `showroom.transfers.enabled` is on. Off, none of them is registered and
+ * the `transfers` feature is on. Off, none of them can be started and
  * starting a run throws TransfersDisabledException.
  */
 final class ImpexIntegration
@@ -50,17 +51,26 @@ final class ImpexIntegration
         private readonly Application $app,
         private readonly Config $config,
         private readonly PackageRegistry $packages,
+        private readonly Features $features,
     ) {}
 
     /**
-     * Whether Showroom runs imports, exports, feeds and webhooks:
-     * `showroom.transfers.enabled`, on by default. A published 2.x config
+     * Whether Showroom runs imports, exports and feeds for the signed-in
+     * user: the `transfers` feature, on by default. A published 2.x config
      * whose `showroom.impex.enabled` is false keeps them off too (D-004).
      */
     public function enabled(): bool
     {
-        return $this->packages->get('showroom')->flag('transfers.enabled', true)
-            && $this->config->get('showroom.impex.enabled') !== false;
+        return $this->allowed() && $this->packages->get('showroom')->active('transfers');
+    }
+
+    /**
+     * Whether to register what runs through Impex. With Pennant that is
+     * always, and the features are asked again wherever one is used.
+     */
+    public function registers(): bool
+    {
+        return $this->allowed() && $this->features->registers('showroom.transfers');
     }
 
     /**
@@ -70,27 +80,34 @@ final class ImpexIntegration
      */
     public function register(): void
     {
-        if (! $this->enabled()) {
+        if (! $this->registers()) {
             return;
         }
 
         $this->app->afterResolving(FlowRegistry::class, function (FlowRegistry $flows): void {
-            $flows->registerMany($this->flows());
+            $flows->registerMany($this->flows(), when: fn (): bool => app(self::class)->enabled());
         });
 
         $this->registerWebhooks();
     }
 
     /**
-     * Whether published products are offered to subscribers as a stream.
+     * Whether published products are offered to subscribers as a stream: the
+     * `webhooks` feature, with `transfers` on for everyone.
      * Off by default: once on, every product write is compared with what
      * subscribers last saw, which is work worth doing only when someone
      * subscribes.
      */
     public function webhooks(): bool
     {
-        return $this->enabled()
-            && $this->config->get('showroom.impex.webhooks.enabled', false) === true;
+        $package = $this->packages->get('showroom');
+
+        return $this->allowed() && $package->activeFor('transfers', null) && $package->active('webhooks');
+    }
+
+    private function allowed(): bool
+    {
+        return $this->config->get('showroom.impex.enabled') !== false;
     }
 
     /**
@@ -100,7 +117,7 @@ final class ImpexIntegration
      */
     private function registerWebhooks(): void
     {
-        if (! $this->webhooks()) {
+        if (! $this->features->registers('showroom.webhooks')) {
             return;
         }
 
@@ -112,7 +129,7 @@ final class ImpexIntegration
             /** @var class-string<ProductStream> $stream */
             $stream = $this->config->get('showroom.impex.webhooks.stream_class', ProductStream::class);
 
-            $streams->register($stream);
+            $streams->register($stream, when: fn (): bool => app(self::class)->webhooks());
         });
 
         $this->app->make(Dispatcher::class)->subscribe(CaptureProductChanges::class);

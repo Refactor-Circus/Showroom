@@ -37,6 +37,9 @@
         <testsuite name="OpenApi">
             <directory>tests/OpenApi</directory>
         </testsuite>
+        <testsuite name="Pennant">
+            <directory>tests/Pennant</directory>
+        </testsuite>
     </testsuites>
     <php>
         <!-- Testbench's skeleton gets a `.env` with APP_ENV=local once the

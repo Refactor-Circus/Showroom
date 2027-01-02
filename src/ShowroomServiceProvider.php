@@ -34,7 +34,9 @@ class ShowroomServiceProvider extends PackageServiceProvider
         return Package::make('showroom', 'RefactorCircus\\Showroom')
             ->label('Showroom')
             ->server(ShowroomServer::class)
-            ->authorization();
+            ->authorization()
+            ->feature('transfers', config: 'transfers.enabled', default: true)
+            ->feature('webhooks', config: 'impex.webhooks.enabled', default: false, everyone: true, strict: true);
     }
 
     /**

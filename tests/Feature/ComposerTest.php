@@ -30,9 +30,9 @@ function showroomComposerPackages(string $section): array
  * The suite packages Showroom requires, each at 3.0 (D-001).
  */
 const SHOWROOM_SUITE_REQUIRES = [
-    'refactor-circus/impex' => '^4.0',
+    'refactor-circus/impex' => '^4.1',
     'refactor-circus/keen' => '^4.0',
-    'refactor-circus/keystone' => '^4.0',
+    'refactor-circus/keystone' => '^4.1',
 ];
 
 it('requires Keystone 4, Keen 4 and Impex 4 as its suite packages', function (): void {
