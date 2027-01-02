@@ -10,7 +10,9 @@ use RefactorCircus\Impex\Impex;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Transfer\Events\FeedDeliveredActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\FeedDeliveringActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\FeedDeliveringFailedActionEvent;
 use RuntimeException;
+use Throwable;
 
 /**
  * Sends a feed file to its destination through Impex, so the delivery lands
@@ -32,7 +34,13 @@ final class DeliverFeed
     {
         FeedDeliveringActionEvent::dispatch($asset, $url, $channel, $runId, $through);
 
-        $result = $this->perform($asset, $url, $channel, $runId, $through);
+        try {
+            $result = $this->perform($asset, $url, $channel, $runId, $through);
+        } catch (Throwable $exception) {
+            FeedDeliveringFailedActionEvent::dispatch($exception, $asset, $url, $channel, $runId, $through);
+
+            throw $exception;
+        }
 
         FeedDeliveredActionEvent::dispatch($asset, $runId, $result['status']);
 

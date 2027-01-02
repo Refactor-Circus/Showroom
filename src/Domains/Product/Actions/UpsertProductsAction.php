@@ -27,6 +27,7 @@ use RefactorCircus\Showroom\Domains\Product\Data\UpsertProductsData;
 use RefactorCircus\Showroom\Domains\Product\Data\UpsertProductsResult;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductsUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductsUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductsUpsertingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Product\Services\BulkProductWriter;
 use RefactorCircus\Showroom\Domains\Product\Services\ProductChangeCapture;
@@ -101,7 +102,13 @@ final class UpsertProductsAction
     {
         ProductsUpsertingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ProductsUpsertingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ProductsUpsertedActionEvent::dispatch($result);
 

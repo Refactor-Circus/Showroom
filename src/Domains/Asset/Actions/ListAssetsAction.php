@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 use RefactorCircus\Showroom\Domains\Asset\Data\ListAssetsData;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Support\Tables;
+use Throwable;
 
 final class ListAssetsAction
 {
@@ -21,7 +23,13 @@ final class ListAssetsAction
     {
         AssetsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            AssetsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         AssetsListedActionEvent::dispatch($result);
 

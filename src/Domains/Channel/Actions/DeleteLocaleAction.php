@@ -7,9 +7,11 @@ namespace RefactorCircus\Showroom\Domains\Channel\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocaleDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\LocaleModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
 use RefactorCircus\Showroom\Jobs\PurgeValueSlots;
+use Throwable;
 
 final class DeleteLocaleAction
 {
@@ -17,7 +19,13 @@ final class DeleteLocaleAction
     {
         LocaleDeletingActionEvent::dispatch($locale);
 
-        $result = $this->perform($locale);
+        try {
+            $result = $this->perform($locale);
+        } catch (Throwable $exception) {
+            LocaleDeletingFailedActionEvent::dispatch($exception, $locale);
+
+            throw $exception;
+        }
 
         LocaleDeletedActionEvent::dispatch($result);
 

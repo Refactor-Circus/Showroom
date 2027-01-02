@@ -9,7 +9,9 @@ use RefactorCircus\Keystone\Data\Missing;
 use RefactorCircus\Showroom\Domains\Attribute\Data\UpdateAttributeOptionData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
+use Throwable;
 
 final class UpdateAttributeOptionAction
 {
@@ -17,7 +19,13 @@ final class UpdateAttributeOptionAction
     {
         AttributeOptionUpdatingActionEvent::dispatch($option, $data);
 
-        $result = $this->perform($option, $data);
+        try {
+            $result = $this->perform($option, $data);
+        } catch (Throwable $exception) {
+            AttributeOptionUpdatingFailedActionEvent::dispatch($exception, $option, $data);
+
+            throw $exception;
+        }
 
         AttributeOptionUpdatedActionEvent::dispatch($result);
 

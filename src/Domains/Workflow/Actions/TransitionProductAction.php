@@ -13,9 +13,11 @@ use RefactorCircus\Showroom\Domains\Workflow\Data\TransitionProductData;
 use RefactorCircus\Showroom\Domains\Workflow\Enums\Transition;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductTransitionedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Events\ProductTransitioningActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductTransitioningFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Exceptions\InvalidTransitionException;
 use RefactorCircus\Showroom\Domains\Workflow\Services\CompletenessCalculator;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
+use Throwable;
 
 final class TransitionProductAction
 {
@@ -32,7 +34,13 @@ final class TransitionProductAction
     {
         ProductTransitioningActionEvent::dispatch($product, $data);
 
-        $result = $this->perform($product, $data);
+        try {
+            $result = $this->perform($product, $data);
+        } catch (Throwable $exception) {
+            ProductTransitioningFailedActionEvent::dispatch($exception, $product, $data);
+
+            throw $exception;
+        }
 
         ProductTransitionedActionEvent::dispatch($result, $data);
 

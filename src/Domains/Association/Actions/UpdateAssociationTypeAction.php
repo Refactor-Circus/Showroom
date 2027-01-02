@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Association\Data\UpdateAssociationTypeData;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
+use Throwable;
 
 final class UpdateAssociationTypeAction
 {
@@ -16,7 +18,13 @@ final class UpdateAssociationTypeAction
     {
         AssociationTypeUpdatingActionEvent::dispatch($associationType, $data);
 
-        $result = $this->perform($associationType, $data);
+        try {
+            $result = $this->perform($associationType, $data);
+        } catch (Throwable $exception) {
+            AssociationTypeUpdatingFailedActionEvent::dispatch($exception, $associationType, $data);
+
+            throw $exception;
+        }
 
         AssociationTypeUpdatedActionEvent::dispatch($result);
 

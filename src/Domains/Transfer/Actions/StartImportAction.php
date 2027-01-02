@@ -12,8 +12,10 @@ use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Transfer\Data\StartImportData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException;
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
+use Throwable;
 
 final class StartImportAction
 {
@@ -26,7 +28,13 @@ final class StartImportAction
     {
         ImportStartingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ImportStartingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ImportStartedActionEvent::dispatch($result);
 

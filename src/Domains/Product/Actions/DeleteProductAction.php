@@ -11,9 +11,11 @@ use RefactorCircus\Showroom\Domains\ExternalId\Services\ExternalIds;
 use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
+use Throwable;
 
 final class DeleteProductAction
 {
@@ -23,7 +25,13 @@ final class DeleteProductAction
     {
         ProductDeletingActionEvent::dispatch($product);
 
-        $result = $this->perform($product);
+        try {
+            $result = $this->perform($product);
+        } catch (Throwable $exception) {
+            ProductDeletingFailedActionEvent::dispatch($exception, $product);
+
+            throw $exception;
+        }
 
         ProductDeletedActionEvent::dispatch($result);
 

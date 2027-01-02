@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Category\Data\CreateCategoryData;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
 use RefactorCircus\Showroom\Support\Concerns\MovesInTree;
+use Throwable;
 
 final class CreateCategoryAction
 {
@@ -19,7 +21,13 @@ final class CreateCategoryAction
     {
         CategoryCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            CategoryCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         CategoryCreatedActionEvent::dispatch($result);
 

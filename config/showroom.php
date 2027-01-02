@@ -2,42 +2,94 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetAttachedActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetDetachedActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Policies\AssetPolicy;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Association\Events\AssociationTypeUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationModel;
 use RefactorCircus\Showroom\Domains\Association\Models\AssociationTypeModel;
 use RefactorCircus\Showroom\Domains\Association\Policies\AssociationPolicy;
 use RefactorCircus\Showroom\Domains\Association\Policies\AssociationTypePolicy;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupUpdatedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeOptionUpdatedActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeOptionModel;
 use RefactorCircus\Showroom\Domains\Attribute\Policies\AttributeGroupPolicy;
 use RefactorCircus\Showroom\Domains\Attribute\Policies\AttributeOptionPolicy;
 use RefactorCircus\Showroom\Domains\Attribute\Policies\AttributePolicy;
+use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogSearchedActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
 use RefactorCircus\Showroom\Domains\Category\Policies\CategoryPolicy;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelUpdatedActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocaleUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Showroom\Domains\Channel\Models\LocaleModel;
 use RefactorCircus\Showroom\Domains\Channel\Policies\ChannelPolicy;
 use RefactorCircus\Showroom\Domains\Channel\Policies\LocalePolicy;
 use RefactorCircus\Showroom\Domains\ExternalId\Models\ExternalIdModel;
 use RefactorCircus\Showroom\Domains\ExternalId\Policies\ExternalIdPolicy;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyUpdatedActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
 use RefactorCircus\Showroom\Domains\Family\Policies\FamilyPolicy;
 use RefactorCircus\Showroom\Domains\Family\Policies\FamilyVariantPolicy;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Flag\Events\FlagUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Flag\Models\FlagModel;
 use RefactorCircus\Showroom\Domains\Flag\Policies\FlagPolicy;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeUpdatedActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
 use RefactorCircus\Showroom\Domains\Owner\Policies\OwnerPolicy;
 use RefactorCircus\Showroom\Domains\Owner\Policies\OwnerTypePolicy;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Product\Policies\ProductPolicy;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelCreatedActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelDeletedActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
 use RefactorCircus\Showroom\Domains\ProductModel\Policies\ProductModelPolicy;
 use RefactorCircus\Showroom\Domains\Search\Models\SearchableProductModel;
 use RefactorCircus\Showroom\Domains\Search\Policies\SearchableProductPolicy;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ExportStartedActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ImportStartedActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductRevertedActionEvent;
+use RefactorCircus\Showroom\Domains\Workflow\Events\ProductTransitionedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Models\CompletenessModel;
 use RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel;
 use RefactorCircus\Showroom\Domains\Workflow\Policies\CompletenessPolicy;
@@ -211,6 +263,9 @@ return [
     |                      by default (SHOWROOM_KEEN_HISTORY_MCP); only the
     |                      boolean true offers it.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `showroom.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
@@ -221,6 +276,84 @@ return [
         'history' => [
             'routes' => filter_var(env('SHOWROOM_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
             'mcp' => filter_var(env('SHOWROOM_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (SHOWROOM_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `showroom.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Showroom's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('SHOWROOM_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            CatalogSearchedActionEvent::class => 'Showroom Catalog Searched',
+            ProductCreatedActionEvent::class => 'Product Created',
+            ProductUpdatedActionEvent::class => 'Product Updated',
+            ProductDeletedActionEvent::class => 'Product Deleted',
+            ProductRevertedActionEvent::class => 'Product Reverted',
+            ProductTransitionedActionEvent::class => 'Product Transitioned',
+            ProductModelCreatedActionEvent::class => 'Product Model Created',
+            ProductModelUpdatedActionEvent::class => 'Product Model Updated',
+            ProductModelDeletedActionEvent::class => 'Product Model Deleted',
+            AssetCreatedActionEvent::class => 'Asset Created',
+            AssetUpdatedActionEvent::class => 'Asset Updated',
+            AssetDeletedActionEvent::class => 'Asset Deleted',
+            AssetAttachedActionEvent::class => 'Asset Attached',
+            AssetDetachedActionEvent::class => 'Asset Detached',
+            CategoryCreatedActionEvent::class => 'Category Created',
+            CategoryUpdatedActionEvent::class => 'Category Updated',
+            CategoryDeletedActionEvent::class => 'Category Deleted',
+            AttributeCreatedActionEvent::class => 'Attribute Created',
+            AttributeUpdatedActionEvent::class => 'Attribute Updated',
+            AttributeDeletedActionEvent::class => 'Attribute Deleted',
+            AttributeGroupCreatedActionEvent::class => 'Attribute Group Created',
+            AttributeGroupUpdatedActionEvent::class => 'Attribute Group Updated',
+            AttributeGroupDeletedActionEvent::class => 'Attribute Group Deleted',
+            AttributeOptionCreatedActionEvent::class => 'Attribute Option Created',
+            AttributeOptionUpdatedActionEvent::class => 'Attribute Option Updated',
+            AttributeOptionDeletedActionEvent::class => 'Attribute Option Deleted',
+            FamilyCreatedActionEvent::class => 'Family Created',
+            FamilyUpdatedActionEvent::class => 'Family Updated',
+            FamilyDeletedActionEvent::class => 'Family Deleted',
+            FamilyVariantCreatedActionEvent::class => 'Family Variant Created',
+            FamilyVariantUpdatedActionEvent::class => 'Family Variant Updated',
+            FamilyVariantDeletedActionEvent::class => 'Family Variant Deleted',
+            AssociationTypeCreatedActionEvent::class => 'Association Type Created',
+            AssociationTypeUpdatedActionEvent::class => 'Association Type Updated',
+            AssociationTypeDeletedActionEvent::class => 'Association Type Deleted',
+            ChannelCreatedActionEvent::class => 'Showroom Channel Created',
+            ChannelUpdatedActionEvent::class => 'Showroom Channel Updated',
+            ChannelDeletedActionEvent::class => 'Showroom Channel Deleted',
+            LocaleCreatedActionEvent::class => 'Locale Created',
+            LocaleUpdatedActionEvent::class => 'Locale Updated',
+            LocaleDeletedActionEvent::class => 'Locale Deleted',
+            FlagCreatedActionEvent::class => 'Product Flag Created',
+            FlagUpdatedActionEvent::class => 'Product Flag Updated',
+            FlagDeletedActionEvent::class => 'Product Flag Deleted',
+            OwnerCreatedActionEvent::class => 'Owner Created',
+            OwnerUpdatedActionEvent::class => 'Owner Updated',
+            OwnerDeletedActionEvent::class => 'Owner Deleted',
+            OwnerTypeCreatedActionEvent::class => 'Owner Type Created',
+            OwnerTypeUpdatedActionEvent::class => 'Owner Type Updated',
+            OwnerTypeDeletedActionEvent::class => 'Owner Type Deleted',
+            ExportStartedActionEvent::class => 'Export Started',
+            ImportStartedActionEvent::class => 'Import Started',
         ],
     ],
 

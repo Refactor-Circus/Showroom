@@ -19,12 +19,14 @@ use RefactorCircus\Showroom\Domains\Product\Concerns\WritesProducts;
 use RefactorCircus\Showroom\Domains\Product\Data\CreateProductData;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Events\ProductCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Product\Events\ProductCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Product\Services\EffectiveEnabled;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
 use RefactorCircus\Showroom\Support\Slugs;
+use Throwable;
 
 final class CreateProductAction
 {
@@ -48,7 +50,13 @@ final class CreateProductAction
     {
         ProductCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ProductCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ProductCreatedActionEvent::dispatch($result);
 

@@ -9,7 +9,9 @@ use RefactorCircus\Keystone\Data\Missing;
 use RefactorCircus\Showroom\Domains\Attribute\Data\UpdateAttributeGroupData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
+use Throwable;
 
 final class UpdateAttributeGroupAction
 {
@@ -17,7 +19,13 @@ final class UpdateAttributeGroupAction
     {
         AttributeGroupUpdatingActionEvent::dispatch($group, $data);
 
-        $result = $this->perform($group, $data);
+        try {
+            $result = $this->perform($group, $data);
+        } catch (Throwable $exception) {
+            AttributeGroupUpdatingFailedActionEvent::dispatch($exception, $group, $data);
+
+            throw $exception;
+        }
 
         AttributeGroupUpdatedActionEvent::dispatch($result);
 

@@ -19,10 +19,10 @@ class AssociationServiceProvider extends ServiceProvider
     {
         // How the audit log (refactor-circus/keen) names them: a type by the current
         // locale's label, else its code; a link by its type and both ends.
-        // Registered only while Showroom audits (see Keen::audits()), which
+        // Registered only while Showroom may audit (see Keen::mayAudit()), which
         // is known once every provider has booted.
         $this->app->booted(function (): void {
-            if (! Keen::audits('showroom')) {
+            if (! Keen::mayAudit('showroom')) {
                 return;
             }
 

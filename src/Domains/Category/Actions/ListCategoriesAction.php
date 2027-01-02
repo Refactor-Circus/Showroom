@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use RefactorCircus\Showroom\Domains\Category\Data\ListCategoriesData;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoriesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoriesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoriesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
+use Throwable;
 
 final class ListCategoriesAction
 {
@@ -20,7 +22,13 @@ final class ListCategoriesAction
     {
         CategoriesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            CategoriesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         CategoriesListedActionEvent::dispatch($result);
 

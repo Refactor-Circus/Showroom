@@ -11,9 +11,11 @@ use RefactorCircus\Showroom\Domains\Family\Concerns\WritesFamilyAttributes;
 use RefactorCircus\Showroom\Domains\Family\Data\UpdateFamilyData;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
+use Throwable;
 
 final class UpdateFamilyAction
 {
@@ -28,7 +30,13 @@ final class UpdateFamilyAction
     {
         FamilyUpdatingActionEvent::dispatch($family, $data);
 
-        $result = $this->perform($family, $data);
+        try {
+            $result = $this->perform($family, $data);
+        } catch (Throwable $exception) {
+            FamilyUpdatingFailedActionEvent::dispatch($exception, $family, $data);
+
+            throw $exception;
+        }
 
         FamilyUpdatedActionEvent::dispatch($result);
 

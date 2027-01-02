@@ -14,10 +14,10 @@ class AssetServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // How the audit log (refactor-circus/keen) names them: the current locale's label, else the code.
-        // Registered only while Showroom audits (see Keen::audits()), which
+        // Registered only while Showroom may audit (see Keen::mayAudit()), which
         // is known once every provider has booted.
         $this->app->booted(function (): void {
-            if (! Keen::audits('showroom')) {
+            if (! Keen::mayAudit('showroom')) {
                 return;
             }
 

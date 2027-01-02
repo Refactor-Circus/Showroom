@@ -10,9 +10,11 @@ use RefactorCircus\Showroom\Domains\Channel\Concerns\WritesChannels;
 use RefactorCircus\Showroom\Domains\Channel\Data\UpdateChannelData;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
+use Throwable;
 
 final class UpdateChannelAction
 {
@@ -25,7 +27,13 @@ final class UpdateChannelAction
     {
         ChannelUpdatingActionEvent::dispatch($channel, $data);
 
-        $result = $this->perform($channel, $data);
+        try {
+            $result = $this->perform($channel, $data);
+        } catch (Throwable $exception) {
+            ChannelUpdatingFailedActionEvent::dispatch($exception, $channel, $data);
+
+            throw $exception;
+        }
 
         ChannelUpdatedActionEvent::dispatch($result);
 

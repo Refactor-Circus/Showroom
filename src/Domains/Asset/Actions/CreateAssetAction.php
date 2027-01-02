@@ -11,8 +11,10 @@ use RefactorCircus\Showroom\Domains\Asset\Concerns\StoresAssetFiles;
 use RefactorCircus\Showroom\Domains\Asset\Data\CreateAssetData;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetStorage;
+use Throwable;
 
 final class CreateAssetAction
 {
@@ -27,7 +29,13 @@ final class CreateAssetAction
     {
         AssetCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            AssetCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         AssetCreatedActionEvent::dispatch($result);
 

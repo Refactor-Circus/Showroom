@@ -6,7 +6,9 @@ namespace RefactorCircus\Showroom\Domains\Catalog\Actions;
 
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Catalog\Events\SettingsSummaryShownActionEvent;
+use Throwable;
 
 /**
  * @phpstan-type Summary array{
@@ -34,7 +36,13 @@ final class ShowSettingsSummaryAction
     {
         SettingsSummaryShowingActionEvent::dispatch();
 
-        $summary = $this->perform();
+        try {
+            $summary = $this->perform();
+        } catch (Throwable $exception) {
+            SettingsSummaryShowingFailedActionEvent::dispatch($exception);
+
+            throw $exception;
+        }
 
         SettingsSummaryShownActionEvent::dispatch($summary);
 

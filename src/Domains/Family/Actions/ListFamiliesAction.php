@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use RefactorCircus\Showroom\Domains\Family\Data\ListFamiliesData;
 use RefactorCircus\Showroom\Domains\Family\Events\FamiliesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamiliesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamiliesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
+use Throwable;
 
 final class ListFamiliesAction
 {
@@ -20,7 +22,13 @@ final class ListFamiliesAction
     {
         FamiliesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            FamiliesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         FamiliesListedActionEvent::dispatch($result);
 

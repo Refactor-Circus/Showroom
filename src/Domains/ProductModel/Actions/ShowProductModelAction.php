@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\ProductModel\Actions;
 use RefactorCircus\Showroom\Domains\Association\Services\Associations;
 use RefactorCircus\Showroom\Domains\ProductModel\Data\ShowProductModelData;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelShowingActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelShownActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
+use Throwable;
 
 final class ShowProductModelAction
 {
@@ -16,7 +18,13 @@ final class ShowProductModelAction
     {
         ProductModelShowingActionEvent::dispatch($productModel);
 
-        $result = $this->perform($productModel)->useValueFilter($options->valueFilter());
+        try {
+            $result = $this->perform($productModel)->useValueFilter($options->valueFilter());
+        } catch (Throwable $exception) {
+            ProductModelShowingFailedActionEvent::dispatch($exception, $productModel);
+
+            throw $exception;
+        }
 
         ProductModelShownActionEvent::dispatch($result);
 

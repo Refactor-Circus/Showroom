@@ -7,8 +7,10 @@ namespace RefactorCircus\Showroom\Domains\Asset\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetStorage;
+use Throwable;
 
 final class DeleteAssetAction
 {
@@ -18,7 +20,13 @@ final class DeleteAssetAction
     {
         AssetDeletingActionEvent::dispatch($asset);
 
-        $result = $this->perform($asset);
+        try {
+            $result = $this->perform($asset);
+        } catch (Throwable $exception) {
+            AssetDeletingFailedActionEvent::dispatch($exception, $asset);
+
+            throw $exception;
+        }
 
         AssetDeletedActionEvent::dispatch($result);
 

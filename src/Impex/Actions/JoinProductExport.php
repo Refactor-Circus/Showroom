@@ -14,8 +14,10 @@ use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetStorage;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductExportJoinedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductExportJoiningActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ProductExportJoiningFailedActionEvent;
 use RefactorCircus\Showroom\Impex\ProductRows;
 use RuntimeException;
+use Throwable;
 
 /**
  * Stitches an export's part files into one `.jsonl` or `.csv` file and makes
@@ -30,7 +32,13 @@ final class JoinProductExport
     {
         ProductExportJoiningActionEvent::dispatch($runId, $parts, $format, $code);
 
-        $result = $this->perform($runId, $parts, $count, $format, $code);
+        try {
+            $result = $this->perform($runId, $parts, $count, $format, $code);
+        } catch (Throwable $exception) {
+            ProductExportJoiningFailedActionEvent::dispatch($exception, $runId, $parts, $format, $code);
+
+            throw $exception;
+        }
 
         ProductExportJoinedActionEvent::dispatch($runId, $result['asset'], $result['count'], $result['format']);
 

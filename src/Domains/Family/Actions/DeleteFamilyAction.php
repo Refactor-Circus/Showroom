@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
+use Throwable;
 
 final class DeleteFamilyAction
 {
@@ -18,7 +20,13 @@ final class DeleteFamilyAction
     {
         FamilyDeletingActionEvent::dispatch($family);
 
-        $result = $this->perform($family);
+        try {
+            $result = $this->perform($family);
+        } catch (Throwable $exception) {
+            FamilyDeletingFailedActionEvent::dispatch($exception, $family);
+
+            throw $exception;
+        }
 
         FamilyDeletedActionEvent::dispatch($result);
 

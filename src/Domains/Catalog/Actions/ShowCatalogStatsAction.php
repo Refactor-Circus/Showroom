@@ -7,12 +7,14 @@ namespace RefactorCircus\Showroom\Domains\Catalog\Actions;
 use Illuminate\Support\Facades\Cache;
 use RefactorCircus\Showroom\Domains\Catalog\Data\CatalogStats;
 use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogStatsShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogStatsShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Catalog\Events\CatalogStatsShownActionEvent;
 use RefactorCircus\Showroom\Domains\Product\Enums\ProductStatus;
 use RefactorCircus\Showroom\Domains\Product\Models\ProductModel;
 use RefactorCircus\Showroom\Domains\Workflow\Models\CompletenessModel;
 use RefactorCircus\Showroom\Domains\Workflow\Models\VersionModel;
 use RefactorCircus\Showroom\Support\Tables;
+use Throwable;
 
 final class ShowCatalogStatsAction
 {
@@ -40,7 +42,13 @@ final class ShowCatalogStatsAction
     {
         CatalogStatsShowingActionEvent::dispatch();
 
-        $stats = $this->perform();
+        try {
+            $stats = $this->perform();
+        } catch (Throwable $exception) {
+            CatalogStatsShowingFailedActionEvent::dispatch($exception);
+
+            throw $exception;
+        }
 
         CatalogStatsShownActionEvent::dispatch($stats);
 

@@ -10,7 +10,9 @@ use RefactorCircus\Showroom\Domains\Family\Concerns\WritesFamilyAttributes;
 use RefactorCircus\Showroom\Domains\Family\Data\CreateFamilyData;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyModel;
+use Throwable;
 
 final class CreateFamilyAction
 {
@@ -23,7 +25,13 @@ final class CreateFamilyAction
     {
         FamilyCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            FamilyCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         FamilyCreatedActionEvent::dispatch($result);
 

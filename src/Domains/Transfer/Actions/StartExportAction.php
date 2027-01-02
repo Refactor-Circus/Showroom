@@ -8,8 +8,10 @@ use RefactorCircus\Impex\Domains\Run\Models\RunModel;
 use RefactorCircus\Showroom\Domains\Transfer\Data\StartExportData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ExportStartedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ExportStartingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ExportStartingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Exceptions\TransfersDisabledException;
 use RefactorCircus\Showroom\Impex\ImpexIntegration;
+use Throwable;
 
 final class StartExportAction
 {
@@ -22,7 +24,13 @@ final class StartExportAction
     {
         ExportStartingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            ExportStartingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ExportStartedActionEvent::dispatch($result);
 

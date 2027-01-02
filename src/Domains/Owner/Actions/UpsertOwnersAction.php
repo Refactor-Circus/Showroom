@@ -20,10 +20,13 @@ use RefactorCircus\Showroom\Domains\Owner\Data\UpsertOwnersData;
 use RefactorCircus\Showroom\Domains\Owner\Data\UpsertOwnersResult;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnersUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnersUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnersUpsertingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerUpdatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
 use RefactorCircus\Showroom\Domains\Owner\Services\OwnerWriter;
@@ -141,7 +144,13 @@ final class UpsertOwnersAction
     {
         OwnersUpsertingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            OwnersUpsertingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         OwnersUpsertedActionEvent::dispatch($result);
 
@@ -534,7 +543,13 @@ final class UpsertOwnersAction
 
             OwnerCreatingActionEvent::dispatch($data);
 
-            $owner = DB::transaction(fn (): OwnerModel => $this->writer->create($data, $type, $parent));
+            try {
+                $owner = DB::transaction(fn (): OwnerModel => $this->writer->create($data, $type, $parent));
+            } catch (Throwable $exception) {
+                OwnerCreatingFailedActionEvent::dispatch($exception, $data);
+
+                throw $exception;
+            }
         } catch (ValidationException|AuthorizationException|QueryException $exception) {
             $this->failWith($index, $record, null, $exception);
 
@@ -574,7 +589,13 @@ final class UpsertOwnersAction
 
             OwnerUpdatingActionEvent::dispatch($owner, $data);
 
-            $reindex = DB::transaction(fn (): bool => $this->writer->update($owner, $data, $parent, $owner->type));
+            try {
+                $reindex = DB::transaction(fn (): bool => $this->writer->update($owner, $data, $parent, $owner->type));
+            } catch (Throwable $exception) {
+                OwnerUpdatingFailedActionEvent::dispatch($exception, $owner, $data);
+
+                throw $exception;
+            }
         } catch (Throwable $exception) {
             // Rolled back: the owner is as stored again.
             $owner->setRawAttributes($attributes, true);

@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Channel\Data\ListChannelsData;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelsListedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\ChannelsListingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\ChannelsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
+use Throwable;
 
 final class ListChannelsAction
 {
@@ -19,7 +21,13 @@ final class ListChannelsAction
     {
         ChannelsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            ChannelsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         ChannelsListedActionEvent::dispatch($result);
 

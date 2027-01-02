@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Showroom\Domains\Family\Actions;
 
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Events\FamilyVariantShownActionEvent;
 use RefactorCircus\Showroom\Domains\Family\Models\FamilyVariantModel;
+use Throwable;
 
 final class ShowFamilyVariantAction
 {
@@ -14,7 +16,13 @@ final class ShowFamilyVariantAction
     {
         FamilyVariantShowingActionEvent::dispatch($familyVariant);
 
-        $result = $this->perform($familyVariant);
+        try {
+            $result = $this->perform($familyVariant);
+        } catch (Throwable $exception) {
+            FamilyVariantShowingFailedActionEvent::dispatch($exception, $familyVariant);
+
+            throw $exception;
+        }
 
         FamilyVariantShownActionEvent::dispatch($result);
 

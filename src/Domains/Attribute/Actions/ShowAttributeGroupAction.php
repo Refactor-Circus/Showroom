@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Showroom\Domains\Attribute\Actions;
 
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeGroupShownActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
+use Throwable;
 
 final class ShowAttributeGroupAction
 {
@@ -14,7 +16,13 @@ final class ShowAttributeGroupAction
     {
         AttributeGroupShowingActionEvent::dispatch($group);
 
-        $result = $this->perform($group);
+        try {
+            $result = $this->perform($group);
+        } catch (Throwable $exception) {
+            AttributeGroupShowingFailedActionEvent::dispatch($exception, $group);
+
+            throw $exception;
+        }
 
         AttributeGroupShownActionEvent::dispatch($result);
 

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace RefactorCircus\Showroom\Domains\Attribute\Actions;
 
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeShowingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeShowingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeShownActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
+use Throwable;
 
 final class ShowAttributeAction
 {
@@ -14,7 +16,13 @@ final class ShowAttributeAction
     {
         AttributeShowingActionEvent::dispatch($attribute);
 
-        $result = $this->perform($attribute);
+        try {
+            $result = $this->perform($attribute);
+        } catch (Throwable $exception) {
+            AttributeShowingFailedActionEvent::dispatch($exception, $attribute);
+
+            throw $exception;
+        }
 
         AttributeShownActionEvent::dispatch($result);
 

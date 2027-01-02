@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Owner\Data\ListOwnerTypesData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
+use Throwable;
 
 final class ListOwnerTypesAction
 {
@@ -19,7 +21,13 @@ final class ListOwnerTypesAction
     {
         OwnerTypesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            OwnerTypesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         OwnerTypesListedActionEvent::dispatch($result);
 

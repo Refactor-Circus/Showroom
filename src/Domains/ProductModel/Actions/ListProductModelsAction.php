@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use RefactorCircus\Showroom\Domains\ProductModel\Data\ListProductModelsData;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelsListedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelsListingActionEvent;
+use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelsListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
+use Throwable;
 
 final class ListProductModelsAction
 {
@@ -20,7 +22,13 @@ final class ListProductModelsAction
     {
         ProductModelsListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            ProductModelsListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         ProductModelsListedActionEvent::dispatch($result);
 

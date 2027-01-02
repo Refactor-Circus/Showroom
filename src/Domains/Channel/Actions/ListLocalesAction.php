@@ -8,7 +8,9 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Showroom\Domains\Channel\Data\ListLocalesData;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocalesListedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Events\LocalesListingActionEvent;
+use RefactorCircus\Showroom\Domains\Channel\Events\LocalesListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Channel\Models\LocaleModel;
+use Throwable;
 
 final class ListLocalesAction
 {
@@ -19,7 +21,13 @@ final class ListLocalesAction
     {
         LocalesListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            LocalesListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         LocalesListedActionEvent::dispatch($result);
 

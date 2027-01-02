@@ -10,7 +10,9 @@ use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Owner\Data\ListOwnersData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnersListedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnersListingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnersListingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
+use Throwable;
 
 final class ListOwnersAction
 {
@@ -23,7 +25,13 @@ final class ListOwnersAction
     {
         OwnersListingActionEvent::dispatch($filters);
 
-        $result = $this->perform($filters);
+        try {
+            $result = $this->perform($filters);
+        } catch (Throwable $exception) {
+            OwnersListingFailedActionEvent::dispatch($exception, $filters);
+
+            throw $exception;
+        }
 
         OwnersListedActionEvent::dispatch($result);
 

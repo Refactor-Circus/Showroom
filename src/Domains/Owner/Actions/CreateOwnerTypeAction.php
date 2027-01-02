@@ -9,7 +9,9 @@ use RefactorCircus\Showroom\Domains\Owner\Concerns\WritesOwnerTypes;
 use RefactorCircus\Showroom\Domains\Owner\Data\CreateOwnerTypeData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerTypeCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
+use Throwable;
 
 final class CreateOwnerTypeAction
 {
@@ -19,7 +21,13 @@ final class CreateOwnerTypeAction
     {
         OwnerTypeCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            OwnerTypeCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         OwnerTypeCreatedActionEvent::dispatch($result);
 

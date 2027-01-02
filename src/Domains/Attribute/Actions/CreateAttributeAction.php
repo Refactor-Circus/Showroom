@@ -9,8 +9,10 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Showroom\Domains\Attribute\Data\CreateAttributeData;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Attribute\Events\AttributeCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeGroupModel;
 use RefactorCircus\Showroom\Domains\Attribute\Models\AttributeModel;
+use Throwable;
 
 final class CreateAttributeAction
 {
@@ -21,7 +23,13 @@ final class CreateAttributeAction
     {
         AttributeCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            AttributeCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         AttributeCreatedActionEvent::dispatch($result);
 

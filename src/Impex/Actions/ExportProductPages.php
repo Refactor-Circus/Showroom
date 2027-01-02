@@ -18,8 +18,10 @@ use RefactorCircus\Showroom\Domains\Search\Contracts\SearchEngine;
 use RefactorCircus\Showroom\Domains\Search\Services\DatabaseEngine;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductPagesExportedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\ProductPagesExportingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\ProductPagesExportingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Workflow\Services\Versions;
 use RefactorCircus\Showroom\Impex\ExportRecord;
+use Throwable;
 
 /**
  * Writes the products a search matches as JSONL part files, a page each.
@@ -38,18 +40,24 @@ final class ExportProductPages extends ResumableAction
     {
         ProductPagesExportingActionEvent::dispatch($query, $runId, $published);
 
-        $result = $this->perform($query, $runId, $published);
+        try {
+            $result = $this->perform($query, $runId, $published);
 
-        if ($result instanceof Resume) {
-            // Yielding: the cursor names the next page to write.
-            ['page' => $next, 'count' => $count] = self::progress($result->cursor);
+            if ($result instanceof Resume) {
+                // Yielding: the cursor names the next page to write.
+                ['page' => $next, 'count' => $count] = self::progress($result->cursor);
 
-            ProductPagesExportedActionEvent::dispatch($runId, $next - 1, $count, false);
-        } else {
-            ProductPagesExportedActionEvent::dispatch($runId, $result['parts'], $result['count'], true);
+                ProductPagesExportedActionEvent::dispatch($runId, $next - 1, $count, false);
+            } else {
+                ProductPagesExportedActionEvent::dispatch($runId, $result['parts'], $result['count'], true);
+            }
+
+            return $result;
+        } catch (Throwable $exception) {
+            ProductPagesExportingFailedActionEvent::dispatch($exception, $query, $runId, $published);
+
+            throw $exception;
         }
-
-        return $result;
     }
 
     /**

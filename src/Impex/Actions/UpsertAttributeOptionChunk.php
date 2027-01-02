@@ -9,6 +9,8 @@ use RefactorCircus\Showroom\Domains\Attribute\Actions\UpsertAttributeOptionsActi
 use RefactorCircus\Showroom\Domains\Attribute\Data\UpsertAttributeOptionsData;
 use RefactorCircus\Showroom\Domains\Transfer\Events\AttributeOptionChunkUpsertedActionEvent;
 use RefactorCircus\Showroom\Domains\Transfer\Events\AttributeOptionChunkUpsertingActionEvent;
+use RefactorCircus\Showroom\Domains\Transfer\Events\AttributeOptionChunkUpsertingFailedActionEvent;
+use Throwable;
 
 /**
  * Writes one chunk of an attribute option upsert run with a single call to
@@ -32,7 +34,13 @@ final class UpsertAttributeOptionChunk
     {
         AttributeOptionChunkUpsertingActionEvent::dispatch($chunk);
 
-        $result = $this->perform($chunk);
+        try {
+            $result = $this->perform($chunk);
+        } catch (Throwable $exception) {
+            AttributeOptionChunkUpsertingFailedActionEvent::dispatch($exception, $chunk);
+
+            throw $exception;
+        }
 
         AttributeOptionChunkUpsertedActionEvent::dispatch($result);
 

@@ -13,10 +13,12 @@ use RefactorCircus\Showroom\Domains\Flag\Services\Flags;
 use RefactorCircus\Showroom\Domains\Owner\Data\CreateOwnerData;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatingActionEvent;
+use RefactorCircus\Showroom\Domains\Owner\Events\OwnerCreatingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerModel;
 use RefactorCircus\Showroom\Domains\Owner\Models\OwnerTypeModel;
 use RefactorCircus\Showroom\Domains\Owner\Services\OwnerWriter;
 use RefactorCircus\Showroom\Support\Slugs;
+use Throwable;
 
 final class CreateOwnerAction
 {
@@ -41,7 +43,13 @@ final class CreateOwnerAction
     {
         OwnerCreatingActionEvent::dispatch($data);
 
-        $result = $this->perform($data);
+        try {
+            $result = $this->perform($data);
+        } catch (Throwable $exception) {
+            OwnerCreatingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         OwnerCreatedActionEvent::dispatch($result);
 

@@ -7,11 +7,13 @@ namespace RefactorCircus\Showroom\Domains\Category\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryDeletedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Events\CategoryDeletingActionEvent;
+use RefactorCircus\Showroom\Domains\Category\Events\CategoryDeletingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Category\Models\CategoryModel;
 use RefactorCircus\Showroom\Domains\Channel\Models\ChannelModel;
 use RefactorCircus\Showroom\Domains\Search\Enums\SyncScope;
 use RefactorCircus\Showroom\Domains\Search\Services\ProductIndex;
 use RefactorCircus\Showroom\Exceptions\ModelInUseException;
+use Throwable;
 
 final class DeleteCategoryAction
 {
@@ -21,7 +23,13 @@ final class DeleteCategoryAction
     {
         CategoryDeletingActionEvent::dispatch($category);
 
-        $result = $this->perform($category);
+        try {
+            $result = $this->perform($category);
+        } catch (Throwable $exception) {
+            CategoryDeletingFailedActionEvent::dispatch($exception, $category);
+
+            throw $exception;
+        }
 
         CategoryDeletedActionEvent::dispatch($result);
 

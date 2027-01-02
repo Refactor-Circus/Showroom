@@ -9,8 +9,10 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Showroom\Domains\Asset\Data\DetachAssetData;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetDetachedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Events\AssetDetachingActionEvent;
+use RefactorCircus\Showroom\Domains\Asset\Events\AssetDetachingFailedActionEvent;
 use RefactorCircus\Showroom\Domains\Asset\Models\AssetModel;
 use RefactorCircus\Showroom\Domains\Asset\Services\AssetLinks;
+use Throwable;
 
 final class DetachAssetAction
 {
@@ -23,7 +25,13 @@ final class DetachAssetAction
     {
         AssetDetachingActionEvent::dispatch($asset, $data);
 
-        $result = $this->perform($asset, $data);
+        try {
+            $result = $this->perform($asset, $data);
+        } catch (Throwable $exception) {
+            AssetDetachingFailedActionEvent::dispatch($exception, $asset, $data);
+
+            throw $exception;
+        }
 
         AssetDetachedActionEvent::dispatch($result, $data);
 
