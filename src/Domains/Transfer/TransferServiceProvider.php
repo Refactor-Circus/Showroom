@@ -12,10 +12,10 @@ class TransferServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Imports and exports are Impex runs: offered only while transfers are on.
-        if (! $this->app->make(ImpexIntegration::class)->enabled()) {
+        if (! $this->app->make(ImpexIntegration::class)->registers()) {
             return;
         }
 
-        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+        $this->loadFeatureRoutesFrom('transfers', __DIR__.'/routes.php');
     }
 }

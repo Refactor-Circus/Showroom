@@ -18,11 +18,13 @@ use RefactorCircus\Showroom\Support\Authorization\ShowroomAbilities;
 use RefactorCircus\Showroom\Tests\CortexTestCase;
 use RefactorCircus\Showroom\Tests\HistoryOffTestCase;
 use RefactorCircus\Showroom\Tests\OpenApiTestCase;
+use RefactorCircus\Showroom\Tests\PennantTestCase;
 use RefactorCircus\Showroom\Tests\RenamedTablesTestCase;
 use RefactorCircus\Showroom\Tests\TestCase;
 use Workbench\App\Models\User;
 
 uses(TestCase::class)->in('Feature', 'Unit');
+uses(PennantTestCase::class)->in('Pennant');
 uses(CortexTestCase::class)->in('Cortex');
 uses(RenamedTablesTestCase::class)->in('Modes/RenamedTables');
 uses(HistoryOffTestCase::class)->in('Modes/HistoryOff');

@@ -485,6 +485,22 @@ Showroom stands on [refactor-circus/keystone](https://github.com/Refactor-Circus
 6. Completeness and enrichment workflow ✅
 7. Import / export via Impex ✅
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/showroom.php` | Default | What it covers |
+|---|---|---|---|
+| `showroom.api` | `routes.enabled` | on | The JSON API |
+| `showroom.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `showroom.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `showroom.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `showroom.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+| `showroom.transfers` | `transfers.enabled` | on | Imports, exports and feeds, run through Impex |
+| `showroom.webhooks` | `impex.webhooks.enabled` | off | The product stream vendors subscribe to. Needs `transfers` as well |
+
+`Feature::for(null)->activate('showroom.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('showroom.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. `showroom.webhooks` has one value for everyone. A published `showroom.impex.enabled` of `false` keeps transfers and webhooks off whatever their flags say.
+
 ## Testing
 
 ```bash

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Showroom\Impex\Webhooks;
 
+use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Events\Dispatcher as Events;
 use Illuminate\Database\ConnectionInterface;
@@ -21,6 +22,7 @@ use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelDeletedActio
 use RefactorCircus\Showroom\Domains\ProductModel\Events\ProductModelDeletingActionEvent;
 use RefactorCircus\Showroom\Domains\ProductModel\Models\ProductModelModel;
 use RefactorCircus\Showroom\Domains\Search\Events\ProductsQueuedForSync;
+use RefactorCircus\Showroom\Impex\ImpexIntegration;
 use RefactorCircus\Showroom\Support\Tables;
 use stdClass;
 
@@ -56,23 +58,41 @@ final class CaptureProductChanges
 
     public function subscribe(Events $events): void
     {
-        $events->listen(ProductsQueuedForSync::class, fn (ProductsQueuedForSync $event) => $this->touchIds($event->ids));
+        $this->listen($events, ProductsQueuedForSync::class, fn (ProductsQueuedForSync $event) => $this->touchIds($event->ids));
         // A deleted product is touched once it is gone, so detection finds it
         // missing; a model's variants are read before they go, while they
         // still can be.
-        $events->listen(ProductDeletedActionEvent::class, fn (ProductDeletedActionEvent $event) => $this->touch([$event->product->identifier]));
-        $events->listen(ProductModelDeletingActionEvent::class, function (ProductModelDeletingActionEvent $event): void {
+        $this->listen($events, ProductDeletedActionEvent::class, fn (ProductDeletedActionEvent $event) => $this->touch([$event->product->identifier]));
+        $this->listen($events, ProductModelDeletingActionEvent::class, function (ProductModelDeletingActionEvent $event): void {
             $this->doomed[$event->productModel->id] = $this->identifiers($this->underModel($event->productModel->id));
         });
-        $events->listen(ProductModelDeletedActionEvent::class, function (ProductModelDeletedActionEvent $event): void {
+        $this->listen($events, ProductModelDeletedActionEvent::class, function (ProductModelDeletedActionEvent $event): void {
             $this->touch($this->doomed[$event->productModel->id] ?? []);
             unset($this->doomed[$event->productModel->id]);
         });
-        $events->listen(AssetAttachedActionEvent::class, fn (AssetAttachedActionEvent $event) => $this->touchLinked($event->data->type, $event->data->target));
-        $events->listen(AssetDetachedActionEvent::class, fn (AssetDetachedActionEvent $event) => $this->touchLinked($event->data->type, $event->data->target));
-        $events->listen(AssetUpdatedActionEvent::class, fn (AssetUpdatedActionEvent $event) => $this->touchUsing($event->asset));
+        $this->listen($events, AssetAttachedActionEvent::class, fn (AssetAttachedActionEvent $event) => $this->touchLinked($event->data->type, $event->data->target));
+        $this->listen($events, AssetDetachedActionEvent::class, fn (AssetDetachedActionEvent $event) => $this->touchLinked($event->data->type, $event->data->target));
+        $this->listen($events, AssetUpdatedActionEvent::class, fn (AssetUpdatedActionEvent $event) => $this->touchUsing($event->asset));
         // Before the links go with it.
-        $events->listen(AssetDeletingActionEvent::class, fn (AssetDeletingActionEvent $event) => $this->touchUsing($event->asset));
+        $this->listen($events, AssetDeletingActionEvent::class, fn (AssetDeletingActionEvent $event) => $this->touchUsing($event->asset));
+    }
+
+    /**
+     * Listen, doing nothing while the `webhooks` feature is off: with Pennant
+     * it can change after this has subscribed.
+     *
+     * @template TEvent of object
+     *
+     * @param  class-string<TEvent>  $class
+     * @param  Closure(TEvent): void  $listener
+     */
+    private function listen(Events $events, string $class, Closure $listener): void
+    {
+        $events->listen($class, function (mixed $event) use ($class, $listener): void {
+            if ($event instanceof $class && app(ImpexIntegration::class)->webhooks()) {
+                $listener($event);
+            }
+        });
     }
 
     /**
